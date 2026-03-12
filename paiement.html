@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARK — Paiement sécurisé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+
+<style>
+/* ─── RESET & ROOT ─── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --w:#ffffff;--off:#f5f4f1;--blk:#111110;--mid:#6b6a67;
+  --lt:#d8d7d3;--ltlt:#ebebea;
+  --r:16px;--r-sm:10px;--r-xs:8px;
+  --font:'Instrument Sans',sans-serif;
+  --serif:'Instrument Serif',serif;
+  --shadow:0 2px 8px rgba(17,17,16,.06),0 8px 24px rgba(17,17,16,.05);
+  --shadow-lg:0 8px 32px rgba(17,17,16,.1),0 24px 64px rgba(17,17,16,.07);
+  --green:#22c55e;
+  --red:#ef4444;
+}
+html{overflow-x:hidden;scroll-behavior:smooth;min-height:100vh}
+body{
+  font-family:var(--font);background:var(--off);color:var(--blk);
+  -webkit-font-smoothing:antialiased;cursor:none;overflow-x:hidden;
+  min-height:100vh;
+}
+::selection{background:var(--blk);color:var(--w)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;border:none;background:none;cursor:none}
+img{max-width:100%}
+
+/* ─── CURSOR ─── */
+#cursor{
+  position:fixed;width:10px;height:10px;background:var(--w);
+  border-radius:50%;pointer-events:none;z-index:999999;
+  transform:translate(-50%,-50%);
+  transition:width .35s ease,height .35s ease,background .3s;
+  mix-blend-mode:difference;
+}
+body.hovering #cursor{width:44px;height:44px}
+
+/* ─── NAV ─── */
+nav{
+  position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  width:calc(100% - 24px);max-width:1160px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px 10px 18px;
+  background:rgba(255,255,255,.85);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(17,17,16,.09);border-radius:14px;
+  z-index:1000;
+}
+.nav-logo{font-size:15px;font-weight:700;letter-spacing:.12em}
+.nav-badge{
+  font-size:11px;font-weight:600;color:var(--mid);
+  background:var(--off);border:1px solid var(--lt);
+  border-radius:100px;padding:5px 13px;
+  display:flex;align-items:center;gap:6px;
+}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav-secure{font-size:12px;color:var(--mid);display:flex;align-items:center;gap:6px}
+.nav-secure svg{opacity:.4}
+
+/* ─── GRID DOTS BG ─── */
+.page-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:radial-gradient(circle,rgba(17,17,16,.045) 1px,transparent 1px);
+  background-size:28px 28px;
+  pointer-events:none;
+}
+.page-bg::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(255,255,255,.9),transparent);
+}
+
+/* ─── MAIN LAYOUT ─── */
+main{
+  position:relative;z-index:1;
+  max-width:1060px;margin:0 auto;
+  padding:108px 24px 72px;
+  display:grid;grid-template-columns:1fr 420px;
+  gap:24px;align-items:start;
+}
+
+/* ─── LEFT PANEL ─── */
+.left-panel{display:flex;flex-direction:column;gap:20px}
+
+/* Project recap card */
+.recap-card{
+  background:var(--blk);color:var(--w);
+  border-radius:20px;padding:28px;
+  position:relative;overflow:hidden;
+}
+.recap-card::before{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:200px;height:200px;border-radius:50%;
+  background:rgba(255,255,255,.03);pointer-events:none;
+}
+.recap-card::after{
+  content:'';position:absolute;bottom:-80px;left:-40px;
+  width:240px;height:240px;border-radius:50%;
+  background:rgba(255,255,255,.025);pointer-events:none;
+}
+.rc-label{
+  font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.3);margin-bottom:18px;
+  display:flex;align-items:center;gap:8px;
+}
+.rc-label::before{
+  content:'';display:block;width:16px;height:1px;
+  background:rgba(255,255,255,.2);
+}
+.rc-project{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+.rc-project em{font-family:var(--serif);font-style:italic;font-weight:400;
+  color:rgba(255,255,255,.55);font-size:22px}
+.rc-client-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;color:rgba(255,255,255,.35);
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:100px;padding:4px 12px;margin-bottom:24px;margin-top:8px;
+}
+.rc-lines{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.rc-line{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:13px;color:rgba(255,255,255,.45);padding:0 0 8px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.rc-line:last-child{border-bottom:none}
+.rc-line strong{color:rgba(255,255,255,.85);font-weight:600}
+.rc-divider{height:1px;background:rgba(255,255,255,.1);margin:4px 0 18px}
+.rc-total-label{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:4px}
+.rc-total{font-size:42px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.rc-total sub{font-size:16px;font-weight:500;color:rgba(255,255,255,.4);margin-left:4px}
+.rc-ttc{font-size:12px;color:rgba(255,255,255,.3);margin-top:5px}
+.rc-acompte{
+  margin-top:18px;padding:12px 16px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
+  border-radius:var(--r-xs);font-size:12px;color:rgba(255,255,255,.45);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.rc-acompte strong{color:rgba(255,255,255,.85);font-size:16px;font-weight:700}
+
+/* Info card */
+.info-card{
+  background:var(--w);border:1px solid var(--lt);
+  border-radius:20px;padding:24px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.info-item{display:flex;align-items:flex-start;gap:12px;font-size:13px;color:var(--mid)}
+.info-icon{
+  width:32px;height:32px;border-radius:10px;
+  background:var(--off);border:1px solid var(--lt);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+
+/* Steps */
+.steps-card{
+  background:var(--w);border:1px solid var(--lt);
+  border-radius:20px;overflow:hidden;
+}
+.step-row{
+  display:flex;align-items:flex-start;gap:14px;padding:18px 22px;
+  border-bottom:1px solid var(--ltlt);transition:background .2s;
+}
+.step-row:last-child{border-bottom:none}
+.step-row:hover{background:#fafaf8}
+.step-n{
+  width:26px;height:26px;border-radius:50%;background:var(--blk);
+  color:var(--w);font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+.step-n.done{background:var(--green)}
+.step-n.active{background:var(--blk);box-shadow:0 0 0 3px rgba(17,17,16,.08)}
+.step-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.step-sub{font-size:12px;color:var(--mid)}
+
+/* ─── RIGHT PANEL — PAYMENT FORM ─── */
+.payment-card{
+  background:var(--w);border:1px solid var(--lt);
+  border-radius:20px;padding:32px;
+  position:sticky;top:90px;
+  box-shadow:var(--shadow-lg);
+}
+.pc-title{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+.pc-sub{font-size:13px;color:var(--mid);margin-bottom:28px;line-height:1.6}
+.pc-step-indicator{
+  display:flex;align-items:center;gap:0;margin-bottom:28px;
+}
+.psi-dot{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--blk);color:var(--w);
+  font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .3s;z-index:1;
+}
+.psi-dot.inactive{background:var(--ltlt);color:var(--mid)}
+.psi-dot.done{background:var(--green)}
+.psi-line{flex:1;height:2px;background:var(--ltlt);margin:0 4px;transition:background .3s}
+.psi-line.active{background:var(--blk)}
+.psi-label{
+  position:absolute;font-size:10px;
+}
+
+/* Form */
+.form-section{display:none}
+.form-section.active{display:block}
+.form-group{margin-bottom:14px}
+.form-label{
+  font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--mid);margin-bottom:7px;display:block;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.form-input{
+  width:100%;padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--off);
+  font-family:var(--font);font-size:13px;color:var(--blk);
+  transition:border-color .2s,background .2s,box-shadow .2s;outline:none;
+}
+.form-input:focus{border-color:var(--blk);background:var(--w);box-shadow:0 0 0 3px rgba(17,17,16,.06)}
+.form-input::placeholder{color:#b5b4b0}
+.form-input.error{border-color:var(--red);background:#fff8f8}
+.form-textarea{
+  width:100%;padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--off);
+  font-family:var(--font);font-size:13px;color:var(--blk);
+  transition:border-color .2s,background .2s,box-shadow .2s;outline:none;
+  resize:vertical;min-height:78px;line-height:1.65;
+}
+.form-textarea:focus{border-color:var(--blk);background:var(--w);box-shadow:0 0 0 3px rgba(17,17,16,.06)}
+.form-textarea::placeholder{color:#b5b4b0}
+
+/* Stripe element wrapper */
+.stripe-field{
+  padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--off);
+  transition:border-color .2s,background .2s;min-height:44px;
+}
+.stripe-field.StripeElement--focus{border-color:var(--blk);background:var(--w);box-shadow:0 0 0 3px rgba(17,17,16,.06)}
+.stripe-field.StripeElement--invalid{border-color:var(--red)}
+
+/* Amount toggle */
+.amount-type{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;
+}
+.amt-btn{
+  padding:12px;border-radius:var(--r-xs);border:1.5px solid var(--lt);
+  background:var(--off);cursor:pointer;text-align:center;
+  transition:border-color .2s,background .2s;
+}
+.amt-btn:hover{border-color:rgba(17,17,16,.3)}
+.amt-btn.sel{border-color:var(--blk);background:var(--w)}
+.amt-btn-name{font-size:13px;font-weight:600}
+.amt-btn-val{font-size:11px;color:var(--mid);margin-top:2px}
+
+/* Submit button */
+.pay-btn{
+  width:100%;padding:15px;border-radius:var(--r-xs);
+  font-family:var(--font);font-size:14px;font-weight:700;letter-spacing:-.01em;
+  background:var(--blk);color:var(--w);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .2s,transform .15s;cursor:none;margin-top:16px;
+}
+.pay-btn:hover:not(:disabled){background:#1e1e1c;transform:translateY(-1px)}
+.pay-btn:disabled{background:var(--lt);color:var(--mid);transform:none;cursor:not-allowed}
+.pay-btn .btn-amount{
+  margin-left:auto;padding:3px 10px;
+  background:rgba(255,255,255,.12);border-radius:6px;
+  font-size:12px;font-weight:600;
+}
+.next-btn{
+  width:100%;padding:14px;border-radius:var(--r-xs);
+  font-family:var(--font);font-size:14px;font-weight:700;
+  background:var(--blk);color:var(--w);cursor:none;margin-top:8px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .2s,transform .15s;
+}
+.next-btn:hover{background:#1e1e1c;transform:translateY(-1px)}
+.back-btn{
+  width:100%;padding:10px;font-size:13px;color:var(--mid);cursor:none;
+  transition:color .2s;text-align:center;margin-top:6px;
+}
+.back-btn:hover{color:var(--blk)}
+
+/* Error */
+.pay-error{
+  padding:10px 14px;border-radius:var(--r-xs);
+  background:#fef2f2;border:1px solid #fecaca;
+  font-size:12px;color:#dc2626;margin-top:10px;
+  display:none;line-height:1.6;
+}
+.pay-error.show{display:block}
+
+/* Security footer */
+.pay-security{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:14px;font-size:11px;color:var(--mid);
+  padding-top:14px;border-top:1px solid var(--ltlt);
+  flex-wrap:wrap;gap:16px;
+}
+.sec-badge{display:flex;align-items:center;gap:5px}
+
+/* ─── SUCCESS SCREEN ─── */
+#success-screen{
+  display:none;
+  max-width:580px;margin:108px auto 72px;
+  padding:0 24px;text-align:center;
+  position:relative;z-index:1;
+}
+#success-screen.show{display:block}
+.success-checkmark{
+  width:72px;height:72px;border-radius:50%;
+  background:var(--green);margin:0 auto 24px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+  box-shadow:0 0 0 12px rgba(34,197,94,.1),0 0 0 24px rgba(34,197,94,.05);
+  animation:popIn .5s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.success-h{font-size:32px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.success-sub{font-size:15px;color:var(--mid);line-height:1.65;margin-bottom:32px}
+.success-card{
+  background:var(--w);border:1px solid var(--lt);
+  border-radius:20px;padding:28px;text-align:left;
+  margin-bottom:24px;
+  box-shadow:var(--shadow);
+}
+.sc-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--mid);margin-bottom:16px}
+.sc-rows{display:flex;flex-direction:column;gap:10px}
+.sc-row{display:flex;justify-content:space-between;font-size:13px;color:var(--mid)}
+.sc-row strong{color:var(--blk);font-weight:600}
+.sc-divider{height:1px;background:var(--lt);margin:12px 0}
+.sc-total{display:flex;justify-content:space-between;font-size:15px;font-weight:700}
+.success-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:14px;font-weight:600;color:var(--w);background:var(--blk);
+  padding:13px 26px;border-radius:var(--r-sm);
+  transition:background .2s,transform .2s;
+}
+.success-btn:hover{background:#1e1e1c;transform:translateY(-1px)}
+
+/* ─── CONFIG BANNER (dev only) ─── */
+#config-banner{
+  position:fixed;bottom:0;left:0;right:0;z-index:2000;
+  background:#fff3cd;border-top:1px solid #ffc107;
+  padding:10px 24px;font-size:12px;color:#856404;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+}
+#config-banner.hidden{display:none}
+
+/* ─── SPINNER ─── */
+.spinner{
+  width:16px;height:16px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;display:none;
+}
+.spinner.show{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:860px){
+  main{grid-template-columns:1fr;padding-top:100px}
+  .payment-card{position:static}
+  .form-row{grid-template-columns:1fr}
+}
+@media(max-width:500px){
+  .amount-type{grid-template-columns:1fr}
+  .nav-secure{display:none}
+}
+
+/* ─── ANIMATIONS ─── */
+.fade-in{opacity:0;transform:translateY(16px);animation:fadeUp .6s ease forwards}
+.fade-in:nth-child(1){animation-delay:.1s}
+.fade-in:nth-child(2){animation-delay:.2s}
+.fade-in:nth-child(3){animation-delay:.3s}
+.fade-in:nth-child(4){animation-delay:.4s}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+.slide-in{animation:slideIn .35s cubic-bezier(.22,.68,0,1.2) forwards}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ─── LOGO CANVAS ─── */
+#logo-canvas{position:absolute;top:0;right:0;bottom:0;width:50%;opacity:.04;pointer-events:none;border-radius:0 20px 20px 0}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div class="page-bg"></div>
+
+<!-- ═══ CONFIG BANNER (disparaît si Stripe est configuré) ═══ -->
+<div id="config-banner">
+  ⚙️ <strong>Mode démo</strong> — Remplacez <code>pk_test_51T7yFV1Ze3exxAwU6zk9TkDJbMXBRBEXBKzthRVtBiXvz0OjZLDtF0wX78D49yIaaqKeTQ3IuQtOCHxPJTmgD9gM00SP60HzJc</code> dans le script par votre vraie clé Stripe pour activer les paiements.
+  <button onclick="this.parentElement.classList.add('hidden')" style="margin-left:8px;font-size:11px;padding:3px 8px;border:1px solid #ffc107;border-radius:4px;background:none;cursor:pointer;color:#856404">✕</button>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <a href="index.html" class="nav-logo">STARK</a>
+  <div class="nav-badge">
+    <span class="badge-dot"></span>
+    Paiement sécurisé
+  </div>
+  <div class="nav-secure">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Cryptage SSL 256-bit
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<main id="main-layout">
+
+  <!-- ── LEFT ── -->
+  <div class="left-panel">
+
+    <!-- Project recap -->
+    <div class="recap-card fade-in">
+      <canvas id="logo-canvas"></canvas>
+      <div class="rc-label">Récapitulatif du projet</div>
+      <div class="rc-project" id="rc-project-name">Site Vitrine</div>
+      <div class="rc-client-badge" id="rc-client-badge">
+        <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="rc-client-name">Votre entreprise</span>
+      </div>
+      <div class="rc-lines" id="rc-lines">
+        <div class="rc-line"><span>Forfait Site Vitrine</span><strong>1 590 €</strong></div>
+        <div class="rc-line"><span>Animations Motion Design</span><strong>+290 €</strong></div>
+      </div>
+      <div class="rc-divider"></div>
+      <div class="rc-total-label">Total HT</div>
+      <div class="rc-total" id="rc-total">1 880 €<sub>HT</sub></div>
+      <div class="rc-ttc" id="rc-ttc">soit 2 256 € TTC (TVA 20%)</div>
+      <div class="rc-acompte">
+        <span id="rc-acompte-label">Acompte 50%</span>
+        <strong id="rc-acompte-val">940 €</strong>
+      </div>
+    </div>
+
+    <!-- Garanties -->
+    <div class="info-card fade-in">
+      <div class="info-item">
+        <div class="info-icon">🔒</div>
+        <div>Paiement sécurisé via <strong>Stripe</strong> — certifié PCI-DSS. Vos données bancaires ne transitent jamais par nos serveurs.</div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">📋</div>
+        <div>Une <strong>confirmation par email</strong> vous sera envoyée immédiatement après le paiement avec le récapitulatif complet.</div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">🚀</div>
+        <div>Votre projet démarre dans les <strong>48h suivant le paiement</strong>. Notre équipe vous contacte pour lancer le brief.</div>
+      </div>
+    </div>
+
+    <!-- Étapes -->
+    <div class="steps-card fade-in">
+      <div class="step-row">
+        <div class="step-n done">✓</div>
+        <div><div class="step-title">Estimation & Sélection</div><div class="step-sub">Forfait et options configurés</div></div>
+      </div>
+      <div class="step-row">
+        <div class="step-n active" id="step-n-2">2</div>
+        <div><div class="step-title">Coordonnées & Paiement</div><div class="step-sub">Renseignez vos infos et réglez l'acompte</div></div>
+      </div>
+      <div class="step-row">
+        <div class="step-n inactive" id="step-n-3">3</div>
+        <div><div class="step-title">Confirmation</div><div class="step-sub">Email de confirmation + démarrage du projet</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT — FORM ── -->
+  <div class="payment-card fade-in">
+    <h2 class="pc-title">Finaliser la commande</h2>
+    <p class="pc-sub">Renseignez vos coordonnées puis procédez au paiement sécurisé.</p>
+
+    <!-- Step indicator -->
+    <div class="pc-step-indicator">
+      <div class="psi-dot" id="psi-1">1</div>
+      <div class="psi-line" id="psi-line-1"></div>
+      <div class="psi-dot inactive" id="psi-2">2</div>
+    </div>
+
+    <!-- ── STEP 1 : Coordonnées ── -->
+    <div class="form-section active" id="step1">
+      <div class="form-row">
+        <div>
+          <label class="form-label">Société *</label>
+          <input type="text" id="f-company" class="form-input" placeholder="Nom de votre société">
+        </div>
+        <div>
+          <label class="form-label">Dirigeant *</label>
+          <input type="text" id="f-director" class="form-input" placeholder="Votre nom complet">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="form-label">Email *</label>
+          <input type="email" id="f-email" class="form-input" placeholder="contact@société.fr">
+        </div>
+        <div>
+          <label class="form-label">Téléphone *</label>
+          <input type="tel" id="f-phone" class="form-input" placeholder="+33 6 12 34 56 78">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Adresse de facturation</label>
+        <input type="text" id="f-address" class="form-input" placeholder="Rue, code postal, ville">
+      </div>
+      <div class="form-group">
+        <label class="form-label">N° TVA intracommunautaire <span style="color:var(--mid);font-weight:400">(optionnel)</span></label>
+        <input type="text" id="f-tva" class="form-input" placeholder="FR 12 345678901">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message <span style="color:var(--mid);font-weight:400">(optionnel)</span></label>
+        <textarea id="f-message" class="form-textarea" placeholder="Précisions sur votre projet, délais souhaités…"></textarea>
+      </div>
+
+      <!-- Montant : acompte ou total -->
+      <div>
+        <label class="form-label">Montant à régler maintenant</label>
+        <div class="amount-type">
+          <div class="amt-btn sel" id="amt-acompte" onclick="selectAmount('acompte')">
+            <div class="amt-btn-name">Acompte 50%</div>
+            <div class="amt-btn-val" id="amt-acompte-val">940 €</div>
+          </div>
+          <div class="amt-btn" id="amt-total" onclick="selectAmount('total')">
+            <div class="amt-btn-name">Paiement intégral</div>
+            <div class="amt-btn-val" id="amt-total-val">1 880 €</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="pay-error" id="step1-error">Veuillez remplir tous les champs obligatoires.</p>
+      <button class="next-btn" onclick="goToStep2()">Continuer vers le paiement →</button>
+    </div>
+
+    <!-- ── STEP 2 : Carte ── -->
+    <div class="form-section" id="step2">
+      <div class="form-group">
+        <label class="form-label">Titulaire de la carte *</label>
+        <input type="text" id="f-cardholder" class="form-input" placeholder="Nom sur la carte">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Numéro de carte *</label>
+        <div id="stripe-card-number" class="stripe-field"></div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="form-label">Expiration *</label>
+          <div id="stripe-card-expiry" class="stripe-field"></div>
+        </div>
+        <div>
+          <label class="form-label">CVC *</label>
+          <div id="stripe-card-cvc" class="stripe-field"></div>
+        </div>
+      </div>
+
+      <p class="pay-error" id="step2-error"></p>
+
+      <button class="pay-btn" id="pay-btn" onclick="submitPayment()">
+        <span class="spinner" id="pay-spinner"></span>
+        <span id="pay-btn-text">Payer</span>
+        <span class="btn-amount" id="pay-btn-amount">940 €</span>
+      </button>
+
+      <button class="back-btn" onclick="goToStep1()">← Modifier les coordonnées</button>
+
+      <div class="pay-security">
+        <span class="sec-badge">🔒 SSL 256-bit</span>
+        <span class="sec-badge">✓ Stripe certifié PCI-DSS</span>
+        <span class="sec-badge">🇪🇺 Données en UE</span>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ═══ SUCCESS ═══ -->
+<div id="success-screen">
+  <div class="success-checkmark">✓</div>
+  <h2 class="success-h">Paiement confirmé !</h2>
+  <p class="success-sub">Votre acompte a bien été reçu. Notre équipe va démarrer votre projet très rapidement.</p>
+  <div class="success-card">
+    <p class="sc-label">Reçu de paiement</p>
+    <div class="sc-rows" id="sc-rows"></div>
+    <div class="sc-divider"></div>
+    <div class="sc-total">
+      <span>Montant débité</span>
+      <span id="sc-total">—</span>
+    </div>
+  </div>
+  <a href="index.html" class="success-btn">Retour au site →</a>
+</div>
+
+
+<!-- ─────────────────────────────────────────
+  ⚙️  CONFIGURATION STRIPE
+  ────────────────────────────────────────────
+  1. Remplacez la clé ci-dessous par votre clé
+     publique Stripe (pk_live_... ou pk_test_...)
+  2. Déployez api/create-payment-intent.js
+     sur Vercel / Netlify Functions
+  ───────────────────────────────────────────── -->
+<script>
+
+/* ══════════════════════════════════════
+   🔑  CONFIGURATION — À MODIFIER
+   ══════════════════════════════════════ */
+const STRIPE_PUBLIC_KEY = 'pk_test_VOTRE_CLE_PUBLIQUE_STRIPE';
+// URL de votre endpoint backend (voir fichier create-payment-intent.js)
+const PAYMENT_INTENT_URL = '/api/create-payment-intent';
+
+/* ═══════════════════════════════════════════════════════════════════
+   LECTURE DES PARAMÈTRES URL
+   Permet de pré-remplir la page depuis l'espace client :
+   paiement.html?projet=Site+Vitrine&montant=1880&client=ACME+Corp&acompte=50&options=WebGL,Motion
+   ═══════════════════════════════════════════════════════════════════ */
+const params = new URLSearchParams(window.location.search);
+
+const CONFIG = {
+  projet   : params.get('projet')   || 'Site Vitrine',
+  montantHT: parseFloat(params.get('montant')) || 1880,
+  client   : params.get('client')   || '',
+  acompte  : parseInt(params.get('acompte'))   || 50,   // % (50 ou 100)
+  options  : params.get('options')  ? params.get('options').split(',') : ['Motion Design', 'Animations WebGL'],
+  devise   : params.get('devise')   || 'eur',
+  ref      : params.get('ref')      || ('STARK-'+Date.now().toString(36).toUpperCase()),
+};
+
+const acompteHT = Math.round(CONFIG.montantHT * CONFIG.acompte / 100);
+const totalTTC  = Math.round(CONFIG.montantHT * 1.2);
+let selectedAmount = acompteHT; // montant qui sera débité
+let currentStep = 1;
+
+/* ─── Helpers ─── */
+const fmt = n => n.toLocaleString('fr-FR') + '\u00a0€';
+const $ = id => document.getElementById(id);
+
+/* ─── Mise à jour du récap ─── */
+function renderRecap(){
+  $('rc-project-name').textContent = CONFIG.projet;
+  if(CONFIG.client) $('rc-client-name').textContent = CONFIG.client;
+
+  // Lignes de détail (depuis options param)
+  const linesEl = $('rc-lines');
+  linesEl.innerHTML = `<div class="rc-line"><span>Forfait ${CONFIG.projet}</span><strong>${fmt(CONFIG.montantHT)}</strong></div>`;
+  CONFIG.options.forEach(opt => {
+    if(opt.trim()) linesEl.innerHTML += `<div class="rc-line"><span>${opt.trim()}</span><strong>inclus</strong></div>`;
+  });
+
+  $('rc-total').innerHTML       = fmt(CONFIG.montantHT)+'<sub>HT</sub>';
+  $('rc-ttc').textContent       = `soit ${fmt(totalTTC)} TTC (TVA 20%)`;
+  $('rc-acompte-label').textContent = CONFIG.acompte === 100 ? 'Paiement intégral' : `Acompte ${CONFIG.acompte}%`;
+  $('rc-acompte-val').textContent   = fmt(acompteHT);
+
+  // Boutons montant
+  $('amt-acompte').style.display  = CONFIG.acompte < 100 ? '' : 'none';
+  $('amt-total').querySelector('.amt-btn-val').textContent   = fmt(CONFIG.montantHT);
+  $('amt-acompte').querySelector('.amt-btn-val').textContent = fmt(acompteHT);
+  if(CONFIG.acompte === 100){ selectAmount('total'); }
+
+  // Pré-remplir société
+  if(CONFIG.client) $('f-company').value = CONFIG.client;
+  if(CONFIG.client) $('rc-client-badge').style.display = '';
+}
+
+function selectAmount(type){
+  document.querySelectorAll('.amt-btn').forEach(b => b.classList.remove('sel'));
+  $(type === 'acompte' ? 'amt-acompte' : 'amt-total').classList.add('sel');
+  selectedAmount = type === 'acompte' ? acompteHT : CONFIG.montantHT;
+  $('pay-btn-amount').textContent = fmt(selectedAmount);
+}
+
+/* ─── Navigation steps ─── */
+function goToStep2(){
+  const fields = ['f-company','f-director','f-email','f-phone'];
+  const missing = fields.some(id => !$(id).value.trim());
+  if(missing){
+    $('step1-error').classList.add('show');
+    fields.forEach(id => {
+      $(id).classList.toggle('error', !$(id).value.trim());
+    });
+    return;
+  }
+  $('step1-error').classList.remove('show');
+  $('step1').classList.remove('active');
+  $('step2').classList.add('active','slide-in');
+  $('step2').style.display = 'block';
+  currentStep = 2;
+
+  // Step indicator
+  $('psi-1').classList.remove('inactive');
+  $('psi-1').textContent = '✓';
+  $('psi-1').style.background = 'var(--green)';
+  $('psi-line-1').classList.add('active');
+  $('psi-2').classList.remove('inactive');
+
+  // Cardholder auto-fill
+  if(!$('f-cardholder').value){
+    $('f-cardholder').value = $('f-director').value;
+  }
+
+  // Update step sidebar
+  $('step-n-2').classList.remove('inactive','active');
+  $('step-n-2').classList.add('done');
+  $('step-n-2').textContent = '✓';
+  $('step-n-3').classList.remove('inactive');
+  $('step-n-3').classList.add('active');
+
+  // Scroll to top of card
+  document.querySelector('.payment-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function goToStep1(){
+  $('step2').classList.remove('active');
+  $('step1').classList.add('active','slide-in');
+  currentStep = 1;
+}
+
+/* ─── STRIPE INIT ─── */
+let stripe, cardNumber, cardExpiry, cardCvc;
+let stripeReady = false;
+
+function initStripe(){
+  if(STRIPE_PUBLIC_KEY.includes('VOTRE_CLE')){
+    // Mode démo — ne pas init Stripe
+    return;
+  }
+  stripe = Stripe(STRIPE_PUBLIC_KEY);
+  const elements = stripe.elements({
+    fonts:[{cssSrc:'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&display=swap'}]
+  });
+
+  const style = {
+    base:{
+      fontFamily:"'Instrument Sans', sans-serif",
+      fontSize:'13px',color:'#111110',
+      '::placeholder':{color:'#b5b4b0'},
+    },
+    invalid:{color:'#ef4444'}
+  };
+
+  cardNumber = elements.create('cardNumber',{style,showIcon:true});
+  cardExpiry = elements.create('cardExpiry',{style});
+  cardCvc    = elements.create('cardCvc',   {style});
+
+  cardNumber.mount('#stripe-card-number');
+  cardExpiry.mount('#stripe-card-expiry');
+  cardCvc.mount('#stripe-card-cvc');
+
+  [cardNumber,cardExpiry,cardCvc].forEach(el=>{
+    el.on('focus',()=>el._element.closest('.stripe-field').classList.add('StripeElement--focus'));
+    el.on('blur', ()=>el._element.closest('.stripe-field').classList.remove('StripeElement--focus'));
+    el.on('change',e=>{
+      if(e.error){showError('step2-error', e.error.message);}
+      else{$('step2-error').classList.remove('show');}
+    });
+  });
+
+  stripeReady = true;
+  $('config-banner').classList.add('hidden');
+}
+
+/* ─── SOUMISSION PAIEMENT ─── */
+async function submitPayment(){
+  const errEl = $('step2-error');
+
+  if(!stripeReady){
+    // Mode démo : simuler un succès
+    showSuccessScreen({ demo: true });
+    return;
+  }
+
+  // Validation cardholder
+  if(!$('f-cardholder').value.trim()){
+    showError('step2-error','Veuillez renseigner le titulaire de la carte.');
+    return;
+  }
+
+  setLoading(true);
+
+  try{
+    // 1. Créer le PaymentIntent côté serveur
+    const res = await fetch(PAYMENT_INTENT_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        amount    : Math.round(selectedAmount * 100),  // centimes
+        currency  : CONFIG.devise,
+        description: `${CONFIG.projet} — Acompte ${CONFIG.acompte}% — Réf. ${CONFIG.ref}`,
+        metadata  : {
+          ref      : CONFIG.ref,
+          projet   : CONFIG.projet,
+          client   : $('f-company').value,
+          email    : $('f-email').value,
+          phone    : $('f-phone').value,
+          director : $('f-director').value,
+        }
+      })
+    });
+
+    const { clientSecret, error: serverError } = await res.json();
+    if(serverError){ showError('step2-error', serverError); setLoading(false); return; }
+
+    // 2. Confirmer le paiement côté client
+    const { paymentIntent, error } = await stripe.confirmCardPayment(clientSecret,{
+      payment_method:{
+        card: cardNumber,
+        billing_details:{
+          name : $('f-cardholder').value,
+          email: $('f-email').value,
+          phone: $('f-phone').value,
+          address:{ line1: $('f-address').value || undefined }
+        }
+      }
+    });
+
+    if(error){
+      showError('step2-error', translateStripeError(error));
+      setLoading(false);
+      return;
+    }
+
+    if(paymentIntent.status === 'succeeded'){
+      showSuccessScreen({ id: paymentIntent.id });
+    }
+
+  }catch(err){
+    showError('step2-error','Erreur réseau. Vérifiez votre connexion et réessayez.');
+    setLoading(false);
+  }
+}
+
+/* ─── SUCCESS ─── */
+function showSuccessScreen({ id, demo }){
+  $('main-layout').style.display = 'none';
+  const ss = $('success-screen');
+  ss.classList.add('show');
+
+  const rows = $('sc-rows');
+  rows.innerHTML = `
+    <div class="sc-row"><span>Projet</span><strong>${CONFIG.projet}</strong></div>
+    <div class="sc-row"><span>Client</span><strong>${$('f-company').value || CONFIG.client || '—'}</strong></div>
+    <div class="sc-row"><span>Email</span><strong>${$('f-email').value}</strong></div>
+    <div class="sc-row"><span>Référence</span><strong>${CONFIG.ref}</strong></div>
+    ${id ? `<div class="sc-row"><span>ID Stripe</span><strong style="font-size:10px">${id}</strong></div>` : ''}
+    ${demo ? `<div class="sc-row"><span>Mode</span><strong style="color:#f59e0b">Démo (test)</strong></div>` : ''}
+  `;
+  $('sc-total').textContent = fmt(selectedAmount);
+
+  // Update sidebar step
+  $('step-n-3').textContent = '✓';
+  $('step-n-3').style.background = 'var(--green)';
+}
+
+/* ─── Helpers UI ─── */
+function setLoading(v){
+  const btn = $('pay-btn');
+  btn.disabled = v;
+  $('pay-spinner').classList.toggle('show', v);
+  $('pay-btn-text').textContent = v ? 'Traitement…' : 'Payer';
+}
+
+function showError(id, msg){
+  const el = $(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function translateStripeError(error){
+  const map = {
+    'card_declined'          : 'Carte refusée. Vérifiez les informations ou utilisez une autre carte.',
+    'insufficient_funds'     : 'Fonds insuffisants.',
+    'incorrect_cvc'          : 'Code CVC incorrect.',
+    'expired_card'           : 'Carte expirée.',
+    'incorrect_number'       : 'Numéro de carte incorrect.',
+    'processing_error'       : 'Erreur de traitement. Réessayez.',
+  };
+  return map[error.code] || error.message;
+}
+
+/* ─── CURSOR ─── */
+const cur = document.getElementById('cursor');
+let cx=0,cy=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY;});
+(function loop(){cx+=(tx-cx)*.15;cy+=(ty-cy)*.15;cur.style.left=cx+'px';cur.style.top=cy+'px';requestAnimationFrame(loop);})();
+document.querySelectorAll('a,button,.amt-btn,.wcard').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+});
+
+/* ─── LOGO CANVAS ANIMATION ─── */
+(function(){
+  const cvs = document.getElementById('logo-canvas');
+  if(!cvs) return;
+  const ctx = cvs.getContext('2d');
+  let t = 0;
+  function sz(){ cvs.width=cvs.offsetWidth; cvs.height=cvs.offsetHeight; }
+  sz(); window.addEventListener('resize',sz);
+  const W=()=>cvs.width, H=()=>cvs.height;
+  function draw(){
+    t+=.008;
+    ctx.clearRect(0,0,W(),H());
+    const cxp=W()*.5,cyp=H()*.5;
+    for(let r=20;r<Math.max(W(),H())*.6;r+=26){
+      ctx.beginPath();
+      for(let j=0;j<=100;j++){
+        const a=(j/100)*Math.PI*2, warp=Math.sin(a*4+t)*6;
+        const x=cxp+(r+warp)*Math.cos(a), y=cyp+(r+warp)*Math.sin(a);
+        j===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle=`rgba(255,255,255,${.03+.08*(1-r/Math.max(W(),H()))})`;
+      ctx.lineWidth=.6;
+      ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ─── INIT ─── */
+renderRecap();
+selectAmount('acompte');
+initStripe();
+
+// Bloquer fermeture accidentelle si paiement en cours
+window.addEventListener('beforeunload', e => {
+  if(currentStep===2){ e.preventDefault(); e.returnValue=''; }
+});
+</script>
+</body>
+</html>
+
+    

@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARK — Creative Coding Studio · Grand Est</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ─── RESET & ROOT ─── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --w:#ffffff;--off:#f5f4f1;--blk:#111110;--mid:#6b6a67;
+  --lt:#d8d7d3;--ltlt:#ebebea;
+  --r:16px;--r-sm:10px;--r-xs:8px;
+  --font:'Instrument Sans',sans-serif;
+  --serif:'Instrument Serif',serif;
+  --shadow:0 2px 8px rgba(17,17,16,.06),0 8px 24px rgba(17,17,16,.05);
+  --shadow-lg:0 8px 32px rgba(17,17,16,.1),0 24px 64px rgba(17,17,16,.07);
+}
+html{overflow-x:hidden;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--w);color:var(--blk);
+  -webkit-font-smoothing:antialiased;cursor:none;overflow-x:hidden}
+::selection{background:var(--blk);color:var(--w)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;border:none;background:none;cursor:none}
+img{max-width:100%}
+
+/* ─── CURSOR ─── */
+#cursor{
+  position:fixed;width:10px;height:10px;background:var(--w);
+  border-radius:50%;pointer-events:none;z-index:999999;
+  transform:translate(-50%,-50%);
+  transition:width .35s ease,height .35s ease,background .3s,border .3s;
+  mix-blend-mode:difference;
+}
+body.hovering #cursor{
+  width:44px;height:44px;background:var(--w);
+  border:none;
+}
+
+/* ─── PROGRESS ─── */
+#prog{position:fixed;top:0;left:0;height:2px;background:var(--blk);
+  z-index:9000;transform-origin:left;transform:scaleX(0);border-radius:0 2px 2px 0}
+
+/* ─── NAV ─── */
+nav{
+  position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  width:calc(100% - 24px);max-width:1160px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px 10px 18px;
+  background:rgba(255,255,255,.85);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(17,17,16,.09);border-radius:14px;
+  z-index:1000;
+}
+.nav-logo{font-size:15px;font-weight:700;letter-spacing:.12em}
+.nav-links{display:flex;gap:2px;list-style:none}
+.nav-links a{font-size:13px;font-weight:500;color:var(--mid);
+  padding:7px 13px;border-radius:var(--r-xs);transition:background .2s,color .2s}
+.nav-links a:hover{background:var(--off);color:var(--blk)}
+.nav-right{display:flex;gap:8px;align-items:center}
+.nav-btn{font-size:13px;font-weight:600;color:var(--w);background:var(--blk);
+  padding:9px 18px;border-radius:var(--r-xs);transition:background .2s}
+.nav-btn:hover{background:#2a2a28}
+
+/* ─── HERO ─── */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:120px 24px 90px;text-align:center;
+  position:relative;overflow:hidden;
+}
+#hero::before{
+  content:'';position:absolute;inset:0;
+  background-image:radial-gradient(circle,rgba(17,17,16,.055) 1px,transparent 1px);
+  background-size:28px 28px;z-index:0;
+}
+#hero::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:200px;
+  background:linear-gradient(to top,#fff,transparent);z-index:1;
+}
+.hero-in{position:relative;z-index:2;max-width:860px;width:100%}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:500;color:var(--mid);
+  background:var(--off);border:1px solid var(--lt);
+  border-radius:100px;padding:6px 14px 6px 8px;margin-bottom:32px;
+  opacity:0;transform:translateY(12px);
+}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e}
+.hero-h1{
+  font-size:clamp(44px,8vw,88px);font-weight:700;
+  line-height:1.05;letter-spacing:-.03em;margin-bottom:22px;
+}
+.hero-h1 em{font-family:var(--serif);font-style:italic;font-weight:400}
+.h1-row{display:block;overflow:hidden}
+.h1-w{display:block;transform:translateY(110%)}
+.hero-sub{
+  font-size:17px;color:var(--mid);line-height:1.65;
+  max-width:500px;margin:0 auto 40px;
+  opacity:0;transform:translateY(14px);
+}
+.hero-actions{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+  opacity:0;transform:translateY(12px);
+}
+.btn-blk{
+  font-size:14px;font-weight:600;color:var(--w);background:var(--blk);
+  padding:13px 26px;border-radius:var(--r-sm);
+  display:inline-flex;align-items:center;gap:8px;transition:background .2s,transform .2s;
+}
+.btn-blk:hover{background:#2a2a28;transform:translateY(-1px)}
+.btn-out{
+  font-size:14px;font-weight:500;color:var(--blk);
+  background:var(--off);border:1px solid var(--lt);
+  padding:13px 22px;border-radius:var(--r-sm);transition:background .2s;
+}
+.btn-out:hover{background:#eceae5}
+.hero-stats{
+  display:flex;margin-top:64px;
+  background:var(--w);border:1px solid var(--lt);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--shadow);opacity:0;
+}
+.hstat{flex:1;padding:20px 28px;text-align:center;border-right:1px solid var(--lt)}
+.hstat:last-child{border-right:none}
+.hstat strong{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;margin-bottom:3px}
+.hstat span{font-size:11px;color:var(--mid)}
+
+/* ─── MARQUEE ─── */
+.mq-wrap{
+  padding:40px 0;
+  border-top:1px solid var(--lt);border-bottom:1px solid var(--lt);
+  background:var(--off);overflow:hidden;
+}
+.mq-lbl{text-align:center;font-size:11px;font-weight:600;
+  color:var(--mid);letter-spacing:.12em;text-transform:uppercase;margin-bottom:22px}
+.mq-track{display:flex;white-space:nowrap;will-change:transform}
+.mq-item{
+  font-size:14px;font-weight:600;color:var(--lt);
+  padding:0 26px;flex-shrink:0;letter-spacing:.04em;
+  transition:color .3s;
+}
+.mq-item:hover{color:var(--blk)}
+
+/* ─── COMMON SECTION ─── */
+.sec{max-width:1160px;margin:0 auto;padding:88px 24px}
+.sec-hd{display:flex;align-items:flex-end;justify-content:space-between;
+  margin-bottom:48px;gap:20px;flex-wrap:wrap}
+.sec-tag{font-size:11px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--mid);margin-bottom:8px}
+.sec-h2{font-size:clamp(28px,4vw,48px);font-weight:700;
+  letter-spacing:-.02em;line-height:1.08}
+.sec-lead{font-size:14px;color:var(--mid);line-height:1.7;
+  max-width:320px;text-align:right}
+.reveal-up{opacity:0;transform:translateY(24px)}
+
+/* ─── WORK ─── */
+.work-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wcard{
+  background:var(--off);border:1px solid var(--lt);
+  border-radius:20px;overflow:hidden;cursor:pointer;
+  transition:transform .3s ease,box-shadow .3s ease;
+}
+.wcard:first-child{grid-column:1/-1}
+.wcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.wthumb{width:100%;background:#e8e6e0;overflow:hidden;position:relative}
+.wcard:first-child .wthumb{height:320px}
+.wthumb{height:210px}
+.wcanvas{display:block;width:100%;height:100%}
+.winfo{padding:18px 22px 20px;display:flex;align-items:center;justify-content:space-between}
+.winfo-l{display:flex;flex-direction:column;gap:3px}
+.wnum{font-size:11px;color:var(--mid)}
+.wname{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.wtag{font-size:12px;color:var(--mid)}
+.warrow{
+  width:34px;height:34px;border-radius:50%;background:var(--w);
+  border:1px solid var(--lt);display:flex;align-items:center;justify-content:center;
+  font-size:13px;flex-shrink:0;
+  transition:background .2s,color .2s,transform .3s;
+}
+.wcard:hover .warrow{background:var(--blk);color:var(--w);transform:rotate(45deg)}
+
+/* ─── SERVICES ─── */
+#services{background:var(--off)}
+.srv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.srv-card{
+  background:var(--w);border:1px solid var(--lt);border-radius:20px;
+  padding:28px;cursor:pointer;transition:transform .25s,box-shadow .25s;
+}
+.srv-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.srv-icon{
+  width:42px;height:42px;border-radius:12px;background:var(--off);
+  border:1px solid var(--lt);display:flex;align-items:center;justify-content:center;
+  font-size:17px;margin-bottom:18px;
+}
+.srv-name{font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:9px}
+.srv-desc{font-size:13px;color:var(--mid);line-height:1.7;margin-bottom:16px}
+.srv-features{list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.srv-features li{
+  font-size:12px;color:var(--mid);display:flex;align-items:flex-start;gap:7px;
+}
+.srv-features li::before{content:'✓';color:var(--blk);font-weight:700;flex-shrink:0;margin-top:1px}
+.srv-more{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;color:var(--blk);
+  border:1px solid var(--lt);background:var(--off);
+  padding:7px 14px;border-radius:var(--r-xs);
+  transition:background .2s,border-color .2s;margin-top:4px;
+}
+.srv-card:hover .srv-more{background:var(--blk);color:var(--w);border-color:var(--blk)}
+.srv-detail{
+  display:none;border-top:1px solid var(--ltlt);
+  margin-top:18px;padding-top:18px;
+}
+.srv-detail.open{display:block}
+.srv-detail h4{font-size:13px;font-weight:700;margin-bottom:10px}
+.srv-detail p{font-size:12px;color:var(--mid);line-height:1.75}
+.srv-detail ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.srv-detail ul li{font-size:12px;color:var(--mid);padding-left:14px;position:relative}
+.srv-detail ul li::before{content:'→';position:absolute;left:0;color:var(--blk);font-size:10px}
+
+/* ─── PRICING ─── */
+#pricing{background:var(--w)}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.p-card{
+  border:1.5px solid var(--lt);border-radius:20px;
+  padding:28px;position:relative;
+  transition:transform .25s,box-shadow .25s,border-color .25s;
+  display:flex;flex-direction:column;
+}
+.p-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.p-card.popular{border-color:var(--blk);background:var(--off)}
+.p-badge{
+  position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--w);background:var(--blk);
+  padding:4px 14px;border-radius:100px;white-space:nowrap;
+}
+.p-name{font-size:13px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--mid);margin-bottom:10px}
+.p-price{
+  font-size:clamp(32px,3.5vw,44px);font-weight:700;
+  letter-spacing:-.03em;line-height:1;margin-bottom:4px;
+}
+.p-from{font-size:12px;color:var(--mid);margin-bottom:18px}
+.p-divider{height:1px;background:var(--lt);margin-bottom:18px}
+.p-features{list-style:none;display:flex;flex-direction:column;gap:9px;flex:1}
+.p-features li{
+  font-size:13px;color:var(--mid);
+  display:flex;align-items:flex-start;gap:8px;line-height:1.45;
+}
+.p-features li.inc{color:var(--blk)}
+.p-features li::before{
+  content:'×';color:var(--lt);font-weight:700;flex-shrink:0;margin-top:1px;font-size:12px;
+}
+.p-features li.inc::before{content:'✓';color:#22c55e}
+.p-cta{
+  margin-top:22px;padding:12px;border-radius:var(--r-xs);
+  font-size:13px;font-weight:600;text-align:center;
+  background:var(--off);color:var(--blk);
+  border:1px solid var(--lt);transition:background .2s,border-color .2s,color .2s;
+  cursor:pointer;
+}
+.p-card:hover .p-cta,.p-card.popular .p-cta{
+  background:var(--blk);color:var(--w);border-color:var(--blk);
+}
+.pricing-note{
+  text-align:center;margin-top:24px;
+  font-size:12px;color:var(--mid);line-height:1.7;
+}
+
+/* ─── WORKFLOW ─── */
+#workflow{background:var(--off)}
+.flow-steps{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:2px;border:1px solid var(--lt);border-radius:20px;overflow:hidden;
+}
+.flow-step{
+  background:var(--w);padding:28px 22px;
+  position:relative;transition:background .25s;
+}
+.flow-step:hover{background:#f9f8f5}
+.flow-n{
+  font-size:11px;font-weight:700;color:var(--mid);
+  letter-spacing:.12em;margin-bottom:14px;display:flex;
+  align-items:center;gap:8px;
+}
+.flow-n::before{
+  content:'';display:block;width:24px;height:24px;border-radius:50%;
+  background:var(--blk);color:var(--w);font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  line-height:24px;text-align:center;
+}
+.flow-1 .flow-n::before{content:'1'}
+.flow-2 .flow-n::before{content:'2'}
+.flow-3 .flow-n::before{content:'3'}
+.flow-4 .flow-n::before{content:'4'}
+.flow-icon{font-size:28px;margin-bottom:12px}
+.flow-title{font-size:15px;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+.flow-body{font-size:12px;color:var(--mid);line-height:1.7}
+.flow-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:14px;font-size:11px;font-weight:600;
+  color:var(--blk);background:var(--off);
+  border:1px solid var(--lt);
+  padding:5px 10px;border-radius:100px;
+}
+
+/* ─── DEVIS INTERACTIF ─── */
+#devis{background:var(--w)}
+.devis-wrap{
+  display:grid;grid-template-columns:1fr 400px;
+  gap:28px;align-items:start;
+}
+.devis-form{background:var(--off);border:1px solid var(--lt);border-radius:20px;padding:32px}
+.devis-summary{
+  background:var(--blk);color:var(--w);border-radius:20px;padding:28px;
+  position:sticky;top:90px;
+}
+.devis-block{margin-bottom:28px}
+.devis-block:last-child{margin-bottom:0}
+.devis-block-title{
+  font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--mid);margin-bottom:14px;
+}
+.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{
+  padding:13px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--w);
+  cursor:pointer;transition:border-color .2s,background .2s;
+  display:flex;flex-direction:column;gap:3px;
+}
+.opt:hover{border-color:rgba(17,17,16,.3);background:#f9f8f5}
+.opt.sel{border-color:var(--blk);background:var(--w)}
+.opt-name{font-size:13px;font-weight:600}
+.opt-price{font-size:11px;color:var(--mid)}
+.opt-desc{font-size:11px;color:var(--mid);line-height:1.5;margin-top:2px}
+.extras-list{display:flex;flex-direction:column;gap:8px}
+.extra{
+  padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--w);
+  cursor:pointer;transition:border-color .2s,background .2s;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.extra:hover{border-color:rgba(17,17,16,.3)}
+.extra.sel{border-color:var(--blk);background:#f9f8f5}
+.extra-l{display:flex;flex-direction:column;gap:2px}
+.extra-name{font-size:13px;font-weight:600}
+.extra-sub{font-size:11px;color:var(--mid)}
+.extra-price{font-size:13px;font-weight:700;white-space:nowrap;color:var(--blk)}
+.extra .chk{
+  width:18px;height:18px;border-radius:4px;border:1.5px solid var(--lt);
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:10px;transition:background .2s,border-color .2s;
+}
+.extra.sel .chk{background:var(--blk);border-color:var(--blk);color:var(--w)}
+
+/* Summary */
+.sum-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(255,255,255,.4);margin-bottom:20px}
+.sum-project{font-size:17px;font-weight:700;margin-bottom:4px}
+.sum-pages{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:20px}
+.sum-lines{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.sum-line{display:flex;justify-content:space-between;align-items:center;
+  font-size:13px;color:rgba(255,255,255,.55)}
+.sum-line strong{color:rgba(255,255,255,.9);font-weight:600}
+.sum-divider{height:1px;background:rgba(255,255,255,.12);margin:16px 0}
+.sum-total-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}
+.sum-total-label{font-size:12px;color:rgba(255,255,255,.4)}
+.sum-total{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.sum-acompte{
+  text-align:center;padding:10px;border-radius:var(--r-xs);
+  background:rgba(255,255,255,.08);
+  font-size:12px;color:rgba(255,255,255,.55);margin-bottom:18px;
+}
+.sum-acompte strong{color:rgba(255,255,255,.9)}
+.sum-btn{
+  width:100%;padding:14px;border-radius:var(--r-xs);
+  font-family:var(--font);font-size:14px;font-weight:700;
+  background:var(--w);color:var(--blk);
+  transition:background .2s,transform .2s;display:flex;
+  align-items:center;justify-content:center;gap:8px;cursor:none;
+}
+.sum-btn:hover{background:#f0eeea;transform:translateY(-1px)}
+.sum-security{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-top:12px;font-size:11px;color:rgba(255,255,255,.3);
+}
+.sum-pages-slider{display:flex;flex-direction:column;gap:8px;}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-val{font-size:20px;font-weight:700;min-width:32px;text-align:center;}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:3px;
+  background:var(--lt);border-radius:2px;outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--blk);cursor:pointer;border:2px solid var(--w);
+  box-shadow:0 1px 4px rgba(17,17,16,.2);
+}
+
+/* ─── STUDIO ─── */
+#studio{background:var(--off)}
+.stu-layout{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.stu-left{display:flex;flex-direction:column;gap:24px}
+.stu-body{font-size:14px;color:var(--mid);line-height:1.85;max-width:460px}
+.stu-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.tag{font-size:11px;font-weight:500;color:var(--mid);
+  background:var(--w);border:1px solid var(--lt);padding:5px 12px;border-radius:100px}
+.stu-right{background:var(--w);border:1px solid var(--lt);border-radius:20px;padding:28px}
+.stu-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:15px 0;border-bottom:1px solid var(--ltlt);
+}
+.stu-row:last-child{border-bottom:none}
+.stu-lbl{font-size:13px;color:var(--mid)}
+.stu-val{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stu-val small{font-size:13px;font-weight:500;color:var(--mid)}
+
+/* ─── CONTACT ─── */
+#contact{background:var(--blk);color:var(--w)}
+.contact-in{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;max-width:640px;margin:0 auto;
+}
+.ct-pill{
+  font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.4);background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1);border-radius:100px;
+  padding:6px 16px;margin-bottom:28px;
+}
+.ct-h{
+  font-size:clamp(34px,5.5vw,66px);font-weight:700;
+  letter-spacing:-.03em;line-height:1.05;margin-bottom:18px;
+}
+.ct-sub{font-size:15px;color:rgba(255,255,255,.42);line-height:1.65;margin-bottom:40px}
+.ct-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn-w{
+  font-size:14px;font-weight:600;color:var(--blk);background:var(--w);
+  padding:13px 26px;border-radius:var(--r-sm);
+  display:inline-flex;align-items:center;gap:8px;transition:background .2s,transform .2s;
+}
+.btn-w:hover{background:#eee;transform:translateY(-1px)}
+.btn-gh{
+  font-size:14px;font-weight:500;color:rgba(255,255,255,.6);
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  padding:13px 22px;border-radius:var(--r-sm);transition:background .2s,color .2s;
+}
+.btn-gh:hover{background:rgba(255,255,255,.12);color:#fff}
+.ct-links{display:flex;gap:28px;margin-top:48px;flex-wrap:wrap;justify-content:center}
+.ct-links a{font-size:13px;color:rgba(255,255,255,.35);transition:color .2s}
+.ct-links a:hover{color:#fff}
+
+/* ─── FOOTER ─── */
+footer{background:var(--off);border-top:1px solid var(--lt)}
+.ft-top{
+  max-width:1160px;margin:0 auto;padding:36px 24px 28px;
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:start;gap:40px;
+}
+.ft-brand{display:flex;flex-direction:column;gap:10px}
+.ft-logo{font-size:14px;font-weight:700;letter-spacing:.12em}
+.ft-desc{font-size:12px;color:var(--mid);line-height:1.65;max-width:220px}
+.ft-col{display:flex;flex-direction:column;gap:6px}
+.ft-col-title{font-size:11px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--mid);margin-bottom:8px}
+.ft-col a{font-size:13px;color:var(--mid);transition:color .2s}
+.ft-col a:hover{color:var(--blk)}
+.ft-right{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.ft-copy{font-size:11px;color:var(--mid)}
+.ft-legal{display:flex;gap:16px}
+.ft-legal a{font-size:11px;color:var(--mid);transition:color .2s}
+.ft-legal a:hover{color:var(--blk)}
+
+/* Live code */
+.ft-code-wrap{max-width:1160px;margin:0 auto;padding:0 24px 32px}
+.ft-code{background:var(--blk);border-radius:var(--r);overflow:hidden}
+.fc-top{display:flex;align-items:center;gap:5px;padding:9px 14px;
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.fcd{width:8px;height:8px;border-radius:50%}
+.fcd:nth-child(1){background:rgba(255,80,70,.5)}
+.fcd:nth-child(2){background:rgba(255,195,0,.5)}
+.fcd:nth-child(3){background:rgba(50,215,75,.5)}
+.fc-nm{font-size:9px;color:rgba(255,255,255,.2);margin-left:6px}
+#lc{
+  font-size:10.5px;line-height:1.8;padding:12px 16px;
+  color:rgba(255,255,255,.32);height:152px;overflow:hidden;white-space:pre;
+  font-family:'Courier New',monospace;
+}
+.ck{color:rgba(175,145,255,.85)}.cs{color:rgba(130,210,130,.85)}
+.cm{color:rgba(255,255,255,.22);font-style:italic}.cp{color:rgba(120,185,255,.85)}
+.cn{color:rgba(255,170,90,.9)}.cu{color:rgba(255,255,255,.8);animation:blink .7s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ─── PRIVACY MODAL ─── */
+#privacy-overlay{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(17,17,16,.6);backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;justify-content:center;
+  padding:0 0 0;
+}
+#privacy-overlay.open{display:flex}
+.privacy-sheet{
+  background:var(--w);width:100%;max-width:900px;
+  max-height:88vh;border-radius:20px 20px 0 0;
+  overflow-y:auto;padding:36px 40px 48px;
+  position:relative;
+  animation:slideUp .4s ease;
+}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.privacy-close{
+  position:sticky;top:0;display:flex;justify-content:flex-end;
+  margin-bottom:24px;z-index:1;
+}
+.privacy-close button{
+  font-family:var(--font);font-size:12px;font-weight:600;
+  color:var(--mid);background:var(--off);border:1px solid var(--lt);
+  padding:8px 16px;border-radius:var(--r-xs);transition:background .2s;cursor:none;
+}
+.privacy-close button:hover{background:var(--lt)}
+.privacy-h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.privacy-date{font-size:12px;color:var(--mid);margin-bottom:32px}
+.privacy-section{margin-bottom:28px}
+.privacy-section h2{font-size:15px;font-weight:700;margin-bottom:10px}
+.privacy-section p,.privacy-section li{font-size:13px;color:var(--mid);line-height:1.8}
+.privacy-section ul{padding-left:18px;margin-top:8px;display:flex;flex-direction:column;gap:5px}
+
+/* ─── DEMANDE MODAL ─── */
+#pay-overlay{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(17,17,16,.55);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;
+  padding:24px;overflow-y:auto;
+}
+#pay-overlay.open{display:flex}
+.pay-modal{
+  background:var(--w);max-width:560px;width:100%;
+  border-radius:24px;padding:40px;
+  animation:fadeZoom .32s cubic-bezier(.22,.68,0,1.2);
+  margin:auto;box-shadow:0 24px 80px rgba(17,17,16,.18);
+}
+@keyframes fadeZoom{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Header modale */
+.pm-icon{font-size:36px;text-align:center;margin-bottom:14px}
+.pm-title{font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:center;margin-bottom:6px}
+.pm-sub{font-size:13px;color:var(--mid);text-align:center;line-height:1.65;margin-bottom:24px}
+
+/* Récap projet */
+.pm-recap{
+  background:var(--off);border:1px solid var(--lt);
+  border-radius:var(--r-sm);padding:16px 18px;margin-bottom:22px;
+}
+.pm-recap-label{
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--mid);margin-bottom:12px;
+}
+.pm-recap-rows{display:flex;flex-direction:column;gap:7px}
+.pm-recap-row{display:flex;justify-content:space-between;font-size:12px;color:var(--mid)}
+.pm-recap-row strong{color:var(--blk);font-weight:600}
+.pm-recap-divider{height:1px;background:var(--lt);margin:10px 0}
+.pm-recap-total{
+  display:flex;justify-content:space-between;
+  font-size:14px;font-weight:700;color:var(--blk);
+}
+
+/* Champs formulaire */
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.pm-input{
+  width:100%;padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--w);
+  font-family:var(--font);font-size:13px;color:var(--blk);
+  transition:border-color .2s,box-shadow .2s;outline:none;
+}
+.pm-input:focus{border-color:var(--blk);box-shadow:0 0 0 3px rgba(17,17,16,.07)}
+.pm-input::placeholder{color:#b0afa9}
+.pm-textarea{
+  width:100%;padding:11px 14px;border-radius:var(--r-xs);
+  border:1.5px solid var(--lt);background:var(--w);
+  font-family:var(--font);font-size:13px;color:var(--blk);
+  transition:border-color .2s,box-shadow .2s;outline:none;
+  resize:vertical;min-height:88px;line-height:1.65;
+}
+.pm-textarea:focus{border-color:var(--blk);box-shadow:0 0 0 3px rgba(17,17,16,.07)}
+.pm-textarea::placeholder{color:#b0afa9}
+.pm-error{
+  font-size:11px;color:#dc2626;margin-top:8px;
+  display:none;padding:8px 12px;background:#fef2f2;
+  border:1px solid #fecaca;border-radius:var(--r-xs);
+}
+.pm-error.show{display:block}
+
+/* Boutons */
+.pm-actions{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.pm-submit{
+  width:100%;padding:15px;border-radius:var(--r-xs);
+  font-family:var(--font);font-size:14px;font-weight:700;
+  background:var(--blk);color:var(--w);
+  transition:background .2s,transform .15s;cursor:none;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  letter-spacing:-.01em;
+}
+.pm-submit:hover{background:#2a2a28;transform:translateY(-1px)}
+.pm-submit:disabled{background:var(--lt);color:var(--mid);transform:none;cursor:not-allowed}
+.pm-cancel{
+  width:100%;padding:10px;font-family:var(--font);font-size:13px;
+  color:var(--mid);background:none;border:none;transition:color .2s;cursor:none;
+}
+.pm-cancel:hover{color:var(--blk)}
+.pm-footer{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  margin-top:10px;font-size:11px;color:#b0afa9;text-align:center;line-height:1.6;
+}
+
+/* ─── SUCCESS SCREEN ─── */
+#success-overlay{
+  position:fixed;inset:0;z-index:10001;
+  background:var(--w);display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:40px;
+}
+#success-overlay.open{display:flex}
+.success-icon{font-size:56px;margin-bottom:20px}
+.success-h{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.success-sub{font-size:15px;color:var(--mid);line-height:1.65;max-width:460px;margin-bottom:32px}
+.success-steps{
+  display:flex;flex-direction:column;gap:12px;
+  background:var(--off);border:1px solid var(--lt);
+  border-radius:var(--r);padding:24px;max-width:400px;width:100%;
+  margin-bottom:32px;text-align:left;
+}
+.success-step{display:flex;align-items:flex-start;gap:12px;font-size:13px;color:var(--mid);line-height:1.6}
+.success-step-n{
+  width:22px;height:22px;border-radius:50%;background:var(--blk);
+  color:var(--w);font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .work-grid,.services-grid,.pricing-grid,.srv-grid{grid-template-columns:1fr}
+  .wcard:first-child{grid-column:auto}
+  .devis-wrap{grid-template-columns:1fr}
+  .devis-summary{position:static}
+  .stu-layout{grid-template-columns:1fr}
+  .ft-top{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+  .ft-right{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:flex-end}
+  .flow-steps{grid-template-columns:1fr 1fr}
+  .option-grid{grid-template-columns:1fr}
+  .hero-stats{flex-direction:column}
+  .hstat{border-right:none;border-bottom:1px solid var(--lt)}
+  .hstat:last-child{border-bottom:none}
+  .pm-grid{grid-template-columns:1fr}
+}
+
+/* Miniature canvas */
+.wthumb{position:relative;overflow:hidden;background-color:#000;}
+.wcanvas{position:relative;z-index:1;display:block;width:100%;height:100%;}
+.wphotos{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;flex-direction:column;z-index:5;
+  opacity:0;visibility:hidden;transition:opacity 0.4s ease-in-out;
+  animation:photoScroll 7s infinite ease-in-out;
+}
+.wphotos img{width:100%;height:100%;object-fit:cover;flex-shrink:0;}
+.wcard:hover .wphotos{opacity:1;visibility:visible;}
+@keyframes photoScroll{
+  0%,25%{transform:translateY(0);}
+  33%,58%{transform:translateY(-100%);}
+  66%,91%{transform:translateY(-200%);}
+  100%{transform:translateY(0);}
+}
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+<div id="cursor"></div>
+
+<!-- ═══ PRIVACY MODAL ═══ -->
+<div id="privacy-overlay">
+  <div class="privacy-sheet">
+    <div class="privacy-close"><button onclick="closePrivacy()">✕ Fermer</button></div>
+    <h1 class="privacy-h1">Politique de Confidentialité</h1>
+    <p class="privacy-date">Dernière mise à jour : Mars 2025 · Stark Creative Studio, Grand Est, France</p>
+    <div class="privacy-section">
+      <h2>1. Présentation</h2>
+      <p>Stark Creative Studio (ci-après « Stark ») est un studio de création digitale fondé en 2025, basé dans la région Grand Est, France. La présente politique de confidentialité décrit la manière dont nous collectons, utilisons et protégeons vos données personnelles conformément au Règlement Général sur la Protection des Données (RGPD – UE 2016/679).</p>
+    </div>
+    <div class="privacy-section">
+      <h2>2. Données collectées</h2>
+      <p>Nous collectons uniquement les données strictement nécessaires à nos services :</p>
+      <ul>
+        <li>Nom, prénom et adresse e-mail (formulaire de contact / devis)</li>
+        <li>Numéro de téléphone (si fourni volontairement)</li>
+        <li>Données de navigation anonymisées (cookies analytiques avec consentement)</li>
+        <li>Informations de paiement traitées exclusivement via un prestataire certifié PCI-DSS (Stripe)</li>
+      </ul>
+    </div>
+    <div class="privacy-section">
+      <h2>3. Finalités du traitement</h2>
+      <ul>
+        <li>Répondre à vos demandes de projet et de contact</li>
+        <li>Gérer les commandes, acomptes et soldes de paiement</li>
+        <li>Améliorer nos services par des analyses anonymisées</li>
+        <li>Respecter nos obligations légales et comptables</li>
+      </ul>
+    </div>
+    <div class="privacy-section">
+      <h2>4. Base légale</h2>
+      <p>Le traitement de vos données repose sur : (a) l'exécution d'un contrat lorsque vous passez commande ; (b) votre consentement pour les cookies analytiques ; (c) notre intérêt légitime pour améliorer nos services.</p>
+    </div>
+    <div class="privacy-section">
+      <h2>5. Conservation des données</h2>
+      <p>Vos données sont conservées 3 ans après votre dernier contact, ou 10 ans pour les données comptables (obligation légale). Les données de paiement ne sont jamais stockées sur nos serveurs.</p>
+    </div>
+    <div class="privacy-section">
+      <h2>6. Partage des données</h2>
+      <p>Nous ne vendons jamais vos données. Nous pouvons les partager avec :</p>
+      <ul>
+        <li>Stripe (paiement sécurisé – certifié PCI-DSS)</li>
+        <li>Hébergeurs certifiés conformes au RGPD (données stockées en UE)</li>
+      </ul>
+    </div>
+    <div class="privacy-section">
+      <h2>7. Vos droits</h2>
+      <p>Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de portabilité et d'opposition. Pour exercer ces droits, contactez-nous à <strong>privacy@stark.studio</strong>. Vous pouvez également déposer une réclamation auprès de la CNIL (www.cnil.fr).</p>
+    </div>
+    <div class="privacy-section">
+      <h2>8. Cookies</h2>
+      <p>Nous utilisons des cookies analytiques uniquement avec votre consentement explicite. Aucun cookie publicitaire ou de tracking tiers n'est utilisé.</p>
+    </div>
+    <div class="privacy-section">
+      <h2>9. Contact</h2>
+      <p>Stark Creative Studio · Grand Est, France · hello@stark.studio · +33 6 12 34 56 78</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALE DEMANDE DE PROJET ═══ -->
+<div id="pay-overlay">
+  <div class="pay-modal">
+    <div class="pm-icon">📋</div>
+    <h2 class="pm-title">Démarrer votre projet</h2>
+    <p class="pm-sub">Renseignez vos coordonnées. Notre équipe analysera votre demande et vous recontactera sous 24h avec une proposition détaillée.</p>
+
+    <!-- Récap sélection -->
+    <div class="pm-recap">
+      <p class="pm-recap-label">Récapitulatif de votre sélection</p>
+      <div class="pm-recap-rows" id="pm-recap-rows"></div>
+      <div class="pm-recap-divider"></div>
+      <div class="pm-recap-total">
+        <span>Estimation HT</span>
+        <span id="pm-total-display">—</span>
+      </div>
+    </div>
+
+    <!-- Champs contact -->
+    <div class="pm-grid">
+      <input type="text"  id="cf-company"  class="pm-input" placeholder="Nom de la société *">
+      <input type="text"  id="cf-director" class="pm-input" placeholder="Nom du dirigeant *">
+    </div>
+    <div class="pm-grid">
+      <input type="email" id="cf-email"    class="pm-input" placeholder="Adresse e-mail *">
+      <input type="tel"   id="cf-phone"    class="pm-input" placeholder="Numéro de téléphone *">
+    </div>
+    <textarea id="cf-message" class="pm-textarea" placeholder="Décrivez votre projet, vos attentes, vos délais… *"></textarea>
+
+    <p class="pm-error" id="cf-error">Veuillez remplir tous les champs obligatoires.</p>
+
+    <div class="pm-actions">
+      <button class="pm-submit" id="pm-submit-btn" onclick="confirmPay()">
+        Envoyer ma demande →
+      </button>
+      <button class="pm-cancel" onclick="closePay()">Annuler</button>
+    </div>
+    <p class="pm-footer">🔒 Vos données restent confidentielles · Aucun engagement · Réponse sous 24h</p>
+  </div>
+</div>
+
+<!-- ═══ SUCCESS SCREEN ═══ -->
+<div id="success-overlay">
+  <div class="success-icon">✅</div>
+  <h2 class="success-h">Demande envoyée !</h2>
+  <p class="success-sub">Votre demande a bien été reçue. Notre équipe va analyser votre projet et vous recontacter très rapidement.</p>
+  <div class="success-steps">
+    <div class="success-step"><div class="success-step-n">1</div><span><strong>Maintenant :</strong> Confirmation par e-mail avec le récapitulatif de votre demande.</span></div>
+    <div class="success-step"><div class="success-step-n">2</div><span><strong>Sous 24h :</strong> Notre équipe analyse votre projet et vous contacte avec une proposition adaptée.</span></div>
+    <div class="success-step"><div class="success-step-n">3</div><span><strong>Ensemble :</strong> Nous affinons le devis, validons les détails et lançons votre projet.</span></div>
+    <div class="success-step"><div class="success-step-n">4</div><span><strong>Livraison :</strong> Votre site livré dans les délais convenus, sans mauvaise surprise.</span></div>
+  </div>
+  <button class="btn-blk" onclick="document.getElementById('success-overlay').classList.remove('open')">Retour au site →</button>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <span class="nav-logo">STARK</span>
+  <ul class="nav-links">
+    <li><a href="#work">Travaux</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#pricing">Tarifs</a></li>
+    <li><a href="#devis">Estimation</a></li>
+    <li><a href="#studio">Studio</a></li>
+  </ul>
+  <div class="nav-right">
+    <a href="#devis" class="nav-btn">Démarrer un projet</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <div class="hero-in">
+    <div class="hero-badge"><span class="badge-dot"></span> Disponible pour de nouveaux projets</div>
+    <h1 class="hero-h1">
+      <span class="h1-row"><span class="h1-w">Expériences web</span></span>
+      <span class="h1-row"><span class="h1-w"><em>qui marquent</em> les esprits.</span></span>
+    </h1>
+    <p class="hero-sub">Studio de création digitale basé dans le Grand Est — WebGL, motion design et creative coding au service de votre marque.</p>
+    <div class="hero-actions">
+      <a href="#devis" class="btn-blk">Contactez-nous pour une maquette gratuite ↗</a>
+      <a href="#work" class="btn-out">Voir nos réalisations</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><strong>100%</strong><span>De satisfaction</span></div>
+      <div class="hstat"><strong>100+</strong><span>De sites web créés</span></div>
+      <div class="hstat"><strong>6 mois</strong><span>D'expertise · depuis 2025</span></div>
+      <div class="hstat"><strong>24h</strong><span>Délai de réponse</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ MARQUEE ═══ -->
+<div class="mq-wrap">
+  <p class="mq-lbl">Technologies maîtrisées</p>
+  <div class="mq-track" id="mqt">
+    <span class="mq-item">WebGL</span><span class="mq-item">Three.js</span>
+    <span class="mq-item">GSAP</span><span class="mq-item">Shader GLSL</span>
+    <span class="mq-item">React</span><span class="mq-item">Next.js</span>
+    <span class="mq-item">Framer Motion</span><span class="mq-item">Motion Design</span>
+    <span class="mq-item">Creative Coding</span><span class="mq-item">TypeScript</span>
+    <span class="mq-item">WebGL</span><span class="mq-item">Three.js</span>
+    <span class="mq-item">GSAP</span><span class="mq-item">Shader GLSL</span>
+    <span class="mq-item">React</span><span class="mq-item">Next.js</span>
+    <span class="mq-item">Framer Motion</span><span class="mq-item">Motion Design</span>
+    <span class="mq-item">Creative Coding</span><span class="mq-item">TypeScript</span>
+  </div>
+</div>
+
+<!-- ═══ WORK ═══ -->
+<section id="work">
+  <div class="sec">
+    <div class="sec-hd">
+      <div>
+        <p class="sec-tag">02 — Réalisations</p>
+        <h2 class="sec-h2">Notre travail</h2>
+      </div>
+      <p class="sec-lead">Projets récents pour des marques qui veulent sortir du lot.</p>
+    </div>
+    <div class="work-grid">
+      <div class="wcard reveal-up" data-c="wave">
+        <div class="wthumb" style="height:320px">
+          <canvas class="wcanvas"></canvas>
+          <div class="wphotos">
+            <img src="aura-1.jpg" alt="AURA OS 1">
+            <img src="aura-2.jpg" alt="AURA OS 2">
+            <img src="aura-3.jpg" alt="AURA OS 3">
+          </div>
+        </div>
+        <div class="winfo">
+          <div class="winfo-l">
+            <span class="wnum">01 · 2024</span>
+            <span class="wname">AURA OS</span>
+            <span class="wtag">App web · Expérience immersive</span>
+          </div>
+          <div class="warrow">↗</div>
+        </div>
+      </div>
+      <div class="wcard reveal-up" data-c="rings" style="transition-delay:.07s">
+        <div class="wthumb">
+          <canvas class="wcanvas"></canvas>
+          <div class="wphotos">
+            <img src="echo-1.jpg" alt="ECHO 1">
+            <img src="echo-2.jpg" alt="ECHO 2">
+            <img src="echo-3.jpg" alt="ECHO 3">
+          </div>
+        </div>
+        <div class="winfo">
+          <div class="winfo-l">
+            <span class="wnum">02 · 2024</span>
+            <span class="wname">ECHO</span>
+            <span class="wtag">Audio Visualizer</span>
+          </div>
+          <div class="warrow">↗</div>
+        </div>
+      </div>
+      <div class="wcard reveal-up" data-c="dots" style="transition-delay:.12s">
+        <div class="wthumb">
+          <canvas class="wcanvas"></canvas>
+          <div class="wphotos">
+            <img src="void1.jpg" alt="VOID 1">
+            <img src="void2.jpg" alt="VOID 2">
+            <img src="void3.jpg" alt="VOID 3">
+          </div>
+        </div>
+        <div class="winfo">
+          <div class="winfo-l">
+            <span class="wnum">03 · 2025</span>
+            <span class="wname">VOID</span>
+            <span class="wtag">Brand Identity</span>
+          </div>
+          <div class="warrow">↗</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SERVICES ═══ -->
+<section id="services" style="background:var(--off)">
+  <div class="sec">
+    <div class="sec-hd">
+      <div><p class="sec-tag">03 — Services</p><h2 class="sec-h2">Ce que nous faisons</h2></div>
+      <p class="sec-lead">Du concept à la livraison, nous couvrons l'ensemble du spectre créatif et technique.</p>
+    </div>
+    <div class="srv-grid">
+      <div class="srv-card reveal-up">
+        <div class="srv-icon">⬡</div>
+        <h3 class="srv-name">Creative Development</h3>
+        <p class="srv-desc">Interfaces uniques et expériences interactives sur mesure, pensées pour impressionner et convertir.</p>
+        <ul class="srv-features">
+          <li>Sites vitrine & landing pages animées</li>
+          <li>Interactions avancées au scroll</li>
+          <li>Intégrations CMS headless (Sanity, Strapi)</li>
+          <li>Performance & SEO optimisés</li>
+        </ul>
+        <button class="srv-more" onclick="toggleDetail(this)">En savoir plus ↓</button>
+        <div class="srv-detail">
+          <h4>Comment ça marche ?</h4>
+          <p>Nous commençons par analyser vos besoins, votre marque et vos objectifs. Puis nous concevons une maquette interactive avant de passer au développement. Chaque composant est construit sur-mesure, sans template.</p>
+          <ul>
+            <li>Délai moyen : 2 à 6 semaines selon la complexité</li>
+            <li>Technologies : Next.js, React, TypeScript, GSAP</li>
+            <li>Livraison : code source + déploiement inclus</li>
+            <li>Maintenance disponible en option</li>
+          </ul>
+        </div>
+      </div>
+      <div class="srv-card reveal-up" style="transition-delay:.07s">
+        <div class="srv-icon">◎</div>
+        <h3 class="srv-name">Motion Design</h3>
+        <p class="srv-desc">Animations fluides et micro-interactions qui donnent vie à votre interface et renforcent votre identité.</p>
+        <ul class="srv-features">
+          <li>Animations GSAP & Framer Motion</li>
+          <li>Transitions de pages cinématiques</li>
+          <li>Effets au scroll (parallax, reveals)</li>
+          <li>Lottie & animations SVG</li>
+        </ul>
+        <button class="srv-more" onclick="toggleDetail(this)">En savoir plus ↓</button>
+        <div class="srv-detail">
+          <h4>Notre approche</h4>
+          <p>Le motion design n'est pas un ornement — c'est un outil de communication. Nous créons des animations qui guident l'œil, racontent une histoire et rendent l'expérience mémorable, sans jamais sacrifier les performances.</p>
+          <ul>
+            <li>Fichiers After Effects & Lottie fournis</li>
+            <li>Compatible mobile & accessibilité (prefers-reduced-motion)</li>
+            <li>Bibliothèque de composants animés réutilisables</li>
+          </ul>
+        </div>
+      </div>
+      <div class="srv-card reveal-up" style="transition-delay:.12s">
+        <div class="srv-icon">▣</div>
+        <h3 class="srv-name">WebGL Experiences</h3>
+        <p class="srv-desc">Rendus 3D temps réel, shaders GLSL et scènes Three.js pour des expériences visuelles mémorables.</p>
+        <ul class="srv-features">
+          <li>Scènes Three.js interactives</li>
+          <li>Shaders GLSL personnalisés</li>
+          <li>Visualisations de données 3D</li>
+          <li>Optimisation GPU & mobile</li>
+        </ul>
+        <button class="srv-more" onclick="toggleDetail(this)">En savoir plus ↓</button>
+        <div class="srv-detail">
+          <h4>WebGL, pourquoi et pour qui ?</h4>
+          <p>Le WebGL permet des expériences immersives directement dans le navigateur, sans plugin. Idéal pour les agences, studios créatifs, marques de luxe ou toute entreprise voulant marquer les esprits lors d'un lancement produit ou d'une présentation.</p>
+          <ul>
+            <li>Expérience de marque immersive</li>
+            <li>Configurateurs produit 3D</li>
+            <li>Visualisations architecturales temps réel</li>
+            <li>Installations digitales & événementiel</li>
+          </ul>
+        </div>
+      </div>
+      <div class="srv-card reveal-up" style="transition-delay:.17s">
+        <div class="srv-icon">◈</div>
+        <h3 class="srv-name">UI / UX Design</h3>
+        <p class="srv-desc">Design de produits digitaux centré utilisateur, de la recherche au prototype haute-fidélité Figma.</p>
+        <ul class="srv-features">
+          <li>Audit UX & wireframes</li>
+          <li>Prototypes Figma haute-fidélité</li>
+          <li>Design system complet</li>
+          <li>Tests utilisateurs & itérations</li>
+        </ul>
+        <button class="srv-more" onclick="toggleDetail(this)">En savoir plus ↓</button>
+        <div class="srv-detail">
+          <h4>Du design thinking au produit final</h4>
+          <p>Nous ne faisons pas "du beau" pour le beau. Chaque décision de design est justifiée par des données, des tests utilisateurs et des objectifs business. Vous recevez des fichiers Figma annotés, organisés et un design system prêt à l'emploi.</p>
+          <ul>
+            <li>Fichiers Figma livrés, propres et commentés</li>
+            <li>Design system avec composants & tokens</li>
+            <li>Guide de style complet</li>
+            <li>Passation développeur facilitée</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRICING ═══ -->
+<section id="pricing">
+  <div class="sec">
+    <div class="sec-hd">
+      <div><p class="sec-tag">04 — Tarifs</p><h2 class="sec-h2">Des prix clairs,<br>sans surprise.</h2></div>
+      <p class="sec-lead">Tous les projets incluent un acompte de 25% à la commande et le solde à la livraison.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="p-card reveal-up">
+        <p class="p-name">Landing Page</p>
+        <div class="p-price">990 €</div>
+        <p class="p-from">Une page · À partir de</p>
+        <div class="p-divider"></div>
+        <ul class="p-features">
+          <li class="inc">Design sur-mesure</li>
+          <li class="inc">1 page responsive complète</li>
+          <li class="inc">Animations GSAP incluses</li>
+          <li class="inc">Formulaire de contact</li>
+          <li class="inc">SEO de base</li>
+          <li class="inc">Mise en ligne incluse</li>
+          <li>E-commerce</li>
+          <li>CMS / Back-office</li>
+          <li>Multilingue</li>
+        </ul>
+        <button class="p-cta" onclick="openDevis('landing')">Choisir ce forfait →</button>
+      </div>
+      <div class="p-card popular reveal-up" style="transition-delay:.07s">
+        <div class="p-badge">⭐ Le plus demandé</div>
+        <p class="p-name">Site Vitrine</p>
+        <div class="p-price">1 590 €</div>
+        <p class="p-from">3 à 8 pages · À partir de</p>
+        <div class="p-divider"></div>
+        <ul class="p-features">
+          <li class="inc">Design sur-mesure complet</li>
+          <li class="inc">3 à 8 pages responsive</li>
+          <li class="inc">Animations premium</li>
+          <li class="inc">CMS intégré (Sanity)</li>
+          <li class="inc">Blog / actualités</li>
+          <li class="inc">SEO avancé + sitemap</li>
+          <li class="inc">Formulaire de contact</li>
+          <li class="inc">Mise en ligne incluse</li>
+          <li>E-commerce</li>
+        </ul>
+        <button class="p-cta" onclick="openDevis('vitrine')">Choisir ce forfait →</button>
+      </div>
+      <div class="p-card reveal-up" style="transition-delay:.12s">
+        <p class="p-name">E-commerce</p>
+        <div class="p-price">2 550 €</div>
+        <p class="p-from">Boutique complète · À partir de</p>
+        <div class="p-divider"></div>
+        <ul class="p-features">
+          <li class="inc">Design sur-mesure premium</li>
+          <li class="inc">Boutique Shopify ou custom</li>
+          <li class="inc">Fiches produit animées</li>
+          <li class="inc">Paiement Stripe intégré</li>
+          <li class="inc">CMS produits complet</li>
+          <li class="inc">SEO e-commerce avancé</li>
+          <li class="inc">Tableau de bord admin</li>
+          <li class="inc">Mails transactionnels</li>
+          <li class="inc">Mise en ligne incluse</li>
+        </ul>
+        <button class="p-cta" onclick="openDevis('ecommerce')">Choisir ce forfait →</button>
+      </div>
+    </div>
+    <p class="pricing-note">
+      💡 Tous les prix sont HT · TVA 20% applicable · Acompte 25% à la commande · Solde à la livraison<br>
+      Des besoins spécifiques ? <a href="#devis" style="color:var(--blk);font-weight:600;border-bottom:1px solid var(--lt)">Utilisez notre configurateur de devis →</a>
+    </p>
+  </div>
+</section>
+
+<!-- ═══ WORKFLOW ═══ -->
+<section id="workflow" style="background:var(--off)">
+  <div class="sec">
+    <div class="sec-hd">
+      <div><p class="sec-tag">05 — Notre Process</p><h2 class="sec-h2">Simple, transparent<br>et sécurisé.</h2></div>
+      <p class="sec-lead">Un processus en 4 étapes conçu pour vous donner un maximum de contrôle et de sérénité.</p>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step flow-1 reveal-up">
+        <div class="flow-n">Étape 1</div>
+        <div class="flow-icon">📋</div>
+        <h3 class="flow-title">Estimation interactif</h3>
+        <p class="flow-body">Configurez votre projet en ligne — type de site, options, nombre de pages. Obtenez un prix immédiat et transparent, sans engagement.</p>
+        <div class="flow-tag">⏱ 2 minutes</div>
+      </div>
+      <div class="flow-step flow-2 reveal-up" style="transition-delay:.07s">
+        <div class="flow-n">Étape 2</div>
+        <div class="flow-icon">💳</div>
+        <h3 class="flow-title">Site Maquette & Analyse</h3>
+        <p class="flow-body">Analyse de vos besoins sous 24h pour définir la structure et la stratégie optimale de votre projet. L'expertise Stark, avant même le premier clic.</p>
+        <div class="flow-tag">🔎 Analyse approfondie </div>
+      </div>
+      <div class="flow-step flow-3 reveal-up" style="transition-delay:.12s">
+        <div class="flow-n">Étape 3</div>
+        <div class="flow-icon">🖥️</div>
+        <h3 class="flow-title">Validation design</h3>
+        <p class="flow-body">En 48 à 72h, nous vous présentons une maquette / preview complète de votre site. Vous validez, demandez des ajustements, c'est vous qui décidez.</p>
+        <div class="flow-tag">✏️ Modifications incluses</div>
+      </div>
+      <div class="flow-step flow-4 reveal-up" style="transition-delay:.17s">
+        <div class="flow-n">Étape 4</div>
+        <div class="flow-icon">🚀</div>
+        <h3 class="flow-title">Solde &amp; livraison</h3>
+        <p class="flow-body">Design validé → vous payez le solde de 25% → le système débloque automatiquement l'accès à votre site ou vous envoie les fichiers sources.</p>
+        <div class="flow-tag">⚡ Livraison automatique</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DEVIS INTERACTIF ═══ -->
+<section id="devis">
+  <div class="sec">
+    <div class="sec-hd">
+      <div><p class="sec-tag">06 — Configurateur</p><h2 class="sec-h2">Votre estimation<br>en 2 minutes.</h2></div>
+      <p class="sec-lead">Sélectionnez vos options et obtenez un prix instantané. Aucun engagement.</p>
+    </div>
+    <div class="devis-wrap">
+      <div class="devis-form">
+        <div class="devis-block">
+          <p class="devis-block-title">Type de projet</p>
+          <div class="option-grid">
+            <div class="opt sel" data-type="landing" data-price="990" onclick="selectType(this)">
+              <span class="opt-name">Landing Page</span>
+              <span class="opt-price">À partir de 990 €</span>
+              <span class="opt-desc">1 page · Impact maximal</span>
+            </div>
+            <div class="opt" data-type="vitrine" data-price="1590" onclick="selectType(this)">
+              <span class="opt-name">Site Vitrine</span>
+              <span class="opt-price">À partir de 1 590 €</span>
+              <span class="opt-desc">3–8 pages · Professionnel</span>
+            </div>
+            <div class="opt" data-type="ecommerce" data-price="2590" onclick="selectType(this)">
+              <span class="opt-name">E-commerce</span>
+              <span class="opt-price">À partir de 2 590 €</span>
+              <span class="opt-desc">Boutique complète</span>
+            </div>
+            <div class="opt" data-type="app" data-price="3890" onclick="selectType(this)">
+              <span class="opt-name">Application Web</span>
+              <span class="opt-price">À partir de 3 890 €</span>
+              <span class="opt-desc">SaaS · Dashboard · Custom</span>
+            </div>
+          </div>
+        </div>
+        <div class="devis-block" id="pages-block">
+          <p class="devis-block-title">Nombre de pages</p>
+          <div class="sum-pages-slider">
+            <div class="slider-row">
+              <input type="range" id="pages-slider" min="1" max="20" value="1" oninput="updatePages(this.value)">
+              <div class="slider-val" id="pages-val">1</div>
+            </div>
+            <p style="font-size:12px;color:var(--mid);margin-top:4px" id="pages-note">Landing page — 1 page</p>
+          </div>
+        </div>
+        <div class="devis-block">
+          <p class="devis-block-title">Options supplémentaires</p>
+          <div class="extras-list">
+            <div class="extra" data-price="390" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">Animations WebGL / Three.js</span>
+                <span class="extra-sub">Hero interactif avec shader ou scène 3D</span>
+              </div>
+              <span class="extra-price">+ 390 €</span>
+              <div class="chk"></div>
+            </div>
+            <div class="extra" data-price="290" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">Motion Design premium</span>
+                <span class="extra-sub">Transitions de pages, reveals avancés, micro-interactions</span>
+              </div>
+              <span class="extra-price">+ 250 €</span>
+              <div class="chk"></div>
+            </div>
+            <div class="extra" data-price="490" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">CMS & Back-office</span>
+                <span class="extra-sub">Interface d'administration pour gérer le contenu</span>
+              </div>
+              <span class="extra-price">+ 350 €</span>
+              <div class="chk"></div>
+            </div>
+            <div class="extra" data-price="350" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">Site multilingue</span>
+                <span class="extra-sub">Version FR + EN (ou autre langue)</span>
+              </div>
+              <span class="extra-price">+ 200 €</span>
+              <div class="chk"></div>
+            </div>
+            <div class="extra" data-price="190" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">SEO avancé</span>
+                <span class="extra-sub">Audit, structure sémantique, sitemap, rich snippets</span>
+              </div>
+              <span class="extra-price">+ 200 €</span>
+              <div class="chk"></div>
+            </div>
+            <div class="extra" data-price="290" onclick="toggleExtra(this)">
+              <div class="extra-l">
+                <span class="extra-name">Maintenance 12 mois</span>
+                <span class="extra-sub">Mises à jour, corrections, support prioritaire</span>
+              </div>
+              <span class="extra-price">+ 290 €</span>
+              <div class="chk"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARY -->
+      <div class="devis-summary">
+        <p class="sum-title">Récapitulatif</p>
+        <p class="sum-project" id="sum-project">Landing Page</p>
+        <p class="sum-pages" id="sum-pages">1 page</p>
+        <div class="sum-lines" id="sum-extras"></div>
+        <div class="sum-divider"></div>
+        <div class="sum-total-row">
+          <div>
+            <div class="sum-total-label">Total HT</div>
+            <div class="sum-total" id="sum-total">990 €</div>
+          </div>
+          <div style="text-align:right">
+            <div class="sum-total-label">Total TTC</div>
+            <div style="font-size:16px;font-weight:700;color:rgba(255,255,255,.6)" id="sum-ttc">1 188 €</div>
+          </div>
+        </div>
+        <div class="sum-divider"></div>
+        <div class="sum-acompte">
+          Hébergement & Suivi Stark
+35 € / mois
+Sans engagement<br>
+      
+        </div>
+        <button class="sum-btn" onclick="openPayModal()">
+          📬 Envoyer ma demande de projet
+        </button>
+        <div class="sum-security">✉️ Réponse sous 24h · Sans engagement</div>
+        <div style="height:16px"></div>
+        <div style="font-size:11px;color:rgba(255,255,255,.25);line-height:1.7;text-align:center">
+          Prix indicatifs HT · Maquette du site envoyé sous 24h<br>
+          Aucun paiement requis à cette étape
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STUDIO ═══ -->
+<section id="studio" style="background:var(--off)">
+  <div class="sec">
+    <div class="sec-hd">
+      <div><p class="sec-tag">07 — Studio</p><h2 class="sec-h2">Un studio Grand Est<br>d'excellence.</h2></div>
+    </div>
+    <div class="stu-layout">
+      <div class="stu-left">
+        <p class="stu-body">
+          Stark est un studio de creative technology fondé en 2025 dans le Grand Est, France. Depuis notre création, nous accompagnons des marques ambitieuses dans la création d'expériences digitales hors du commun — de la PME locale à la marque internationale.<br><br>
+          Nos 6 mois d'expertise en WebGL, motion design et développement front-end nous permettent de livrer des projets au niveau des meilleurs studios parisiens, avec la réactivité d'un studio local.
+        </p>
+        <div class="stu-tags">
+          <span class="tag">Grand Est, France</span>
+          <span class="tag">Fondé en 2025</span>   
+          <span class="tag">Remote-friendly</span>
+          <span class="tag">FR / EN</span>
+        </div>
+      </div>
+      <div class="stu-right">
+        <div class="stu-row"><span class="stu-lbl">Sur mesuress</span><span class="stu-val">48%</span></div>
+        <div class="stu-row"><span class="stu-lbl">Hebergement</span><span class="stu-val">35 € / mois </span></div>
+        <div class="stu-row"><span class="stu-lbl">Expertise</span><span class="stu-val">6 mois <small>(depuis 2025)</small></span></div>
+        <div class="stu-row"><span class="stu-lbl">Satisfaction client</span><span class="stu-val">100%</span></div>
+        <div class="stu-row"><span class="stu-lbl">Délai de réponse</span><span class="stu-val">24h <small>max</small></span></div>
+        <div class="stu-row"><span class="stu-lbl">Région</span><span class="stu-val" style="font-size:15px">Grand Est, France</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CONTACT ═══ -->
+<section id="contact">
+  <div class="sec">
+    <div class="contact-in">
+      <div class="ct-pill">08 — Contact</div>
+      <h2 class="ct-h">Parlons de votre projet.</h2>
+      <p class="ct-sub">Décrire votre idée en quelques mots suffit. Nous vous répondons avec une proposition adaptée sous 24h.</p>
+      <div class="ct-actions">
+        <a href="mailto:support.stark@gmail.com" class="btn-w">Envoyer un e-mail ↗</a>
+        <a href="#devis" class="btn-gh">Configurer un projet</a>
+      </div>
+      <div class="ct-links">
+        <a href="mailto:support.stark@gmail.com">support.stark@gmail.com</a>
+        <a href="https://www.instagram.com/stark.create/">Instagram</a>
+        <a href="">LinkedIn</a>
+        <a href="">Dribbble</a>
+        <a href="">GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="ft-top">
+    <div class="ft-brand">
+      <span class="ft-logo">STARK</span>
+      <p class="ft-desc">Studio de creative coding basé dans le Grand Est, France. Fondé en 2025.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+      <div class="ft-col">
+        <p class="ft-col-title">Navigation</p>
+        <a href="#work">Travaux</a>
+        <a href="#services">Services</a>
+        <a href="#pricing">Tarifs</a>
+        <a href="#devis">Estimation</a>
+        <a href="#studio">Studio</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <div class="ft-col">
+        <p class="ft-col-title">Informations</p>
+        <a href="mailto:support.stark@gmail.com">support.stark@gmail.com</a>
+        <a href="#">Grand Est, France</a>
+        <a href="#">Mentions légales</a>
+        <a href="#" onclick="openPrivacy();return false;">Politique de confidentialité</a>
+        <a href="#">CGV</a>
+      </div>
+    </div>
+    <div class="ft-right">
+      <span class="ft-copy">© 2025 Stark Studio. Tous droits réservés.</span>
+      <div class="ft-legal">
+        <a href="#" onclick="openPrivacy();return false;">Confidentialité</a>
+        <a href="#">CGV</a>
+        <a href="#">Mentions légales</a>
+      </div>
+    </div>
+  </div>
+  
+</footer>
+
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ══════════════════════════════════════════
+   ⚙️  EMAILJS — Remplissez vos 3 clés ici
+   ══════════════════════════════════════════ */
+const EMAILJS_PUBLIC_KEY  = 'ePMPOQtPF5lBN6GKj';    // Account → API Keys
+const EMAILJS_SERVICE_ID  = 'service_zo7zzlq';     // ✅ déjà connu
+const EMAILJS_TEMPLATE_ID = 'template_912xllj';   // Email Templates → votre template
+
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
+/* ── CURSOR ── */
+const cur = document.getElementById('cursor');
+let cx=0,cy=0,tx=0,ty=0;
+document.addEventListener('mousemove', e=>{tx=e.clientX;ty=e.clientY;});
+(function loop(){cx+=(tx-cx)*.15;cy+=(ty-cy)*.15;cur.style.left=cx+'px';cur.style.top=cy+'px';requestAnimationFrame(loop);})();
+document.querySelectorAll('a,button,.wcard,.srv-card,.p-card,.opt,.extra,.flow-step').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+});
+
+/* ── PROGRESS ── */
+window.addEventListener('scroll',()=>{
+  document.getElementById('prog').style.transform=`scaleX(${window.scrollY/(document.documentElement.scrollHeight-innerHeight)})`;
+});
+
+/* ── HERO INTRO ── */
+window.addEventListener('load',()=>{
+  gsap.timeline({defaults:{ease:'power3.out'}})
+    .to('.h1-w',{y:'0%',stagger:.1,duration:1})
+    .to('.hero-badge',{opacity:1,y:0,duration:.7},.1)
+    .to('.hero-sub',{opacity:1,y:0,duration:.7},.4)
+    .to('.hero-actions',{opacity:1,y:0,duration:.6},.55)
+    .to('.hero-stats',{opacity:1,duration:.6},.7);
+});
+
+/* ── SCROLL REVEALS ── */
+gsap.utils.toArray('.reveal-up').forEach(el=>{
+  ScrollTrigger.create({
+    trigger:el,start:'top 88%',
+    onEnter:()=>gsap.to(el,{opacity:1,y:0,duration:.65,ease:'power2.out',delay:parseFloat(el.style.transitionDelay)||0})
+  });
+});
+['sec-h2','sec-lead','stu-body','stu-right','stu-left','pricing-note','flow-steps','devis-form'].forEach(cls=>{
+  gsap.utils.toArray('.'+cls).forEach(el=>{
+    gsap.from(el,{y:22,opacity:0,duration:.8,ease:'power2.out',
+      scrollTrigger:{trigger:el,start:'top 89%'}});
+  });
+});
+
+/* ── MARQUEE ── */
+const mqt = document.getElementById('mqt');
+let mx=0; const mh=mqt.scrollWidth/2;
+(function tick(){mx-=.5;if(Math.abs(mx)>=mh)mx=0;mqt.style.transform=`translateX(${mx}px)`;requestAnimationFrame(tick);})();
+
+/* ── WORK CANVASES ── */
+document.querySelectorAll('.wcard').forEach((card,i)=>{
+  const cvs=card.querySelector('.wcanvas');
+  const ctx=cvs.getContext('2d');
+  const type=card.dataset.c; let t=i*1.5;
+  function sz(){cvs.width=cvs.offsetWidth;cvs.height=cvs.offsetHeight;}
+  sz(); window.addEventListener('resize',sz);
+  const W=()=>cvs.width,H=()=>cvs.height;
+  const c=a=>`rgba(17,17,16,${a})`;
+  const draws={
+    wave(w,h){ctx.fillStyle='#e8e6e0';ctx.fillRect(0,0,w,h);for(let i=0;i<18;i++){const y=h*(i/17);ctx.beginPath();ctx.strokeStyle=c(.03+(i/17)*.09);ctx.lineWidth=.8;ctx.moveTo(0,y);for(let x=0;x<=w;x+=3)ctx.lineTo(x,y+Math.sin(x*.02+t+i*.5)*10);ctx.stroke();}ctx.beginPath();ctx.strokeStyle=c(.28);ctx.lineWidth=1.2;ctx.moveTo(0,h*.5);for(let x=0;x<=w;x+=2)ctx.lineTo(x,h*.5+Math.sin(x*.025+t)*13);ctx.stroke();},
+    rings(w,h){ctx.fillStyle='#e8e6e0';ctx.fillRect(0,0,w,h);const cx=w*.5,cy=h*.5;for(let r=14;r<Math.min(w,h)*.5;r+=18){ctx.beginPath();for(let j=0;j<=80;j++){const a=(j/80)*Math.PI*2,warp=Math.sin(a*3+t*.8)*4;j===0?ctx.moveTo(cx+(r+warp)*Math.cos(a),cy+(r+warp)*Math.sin(a)):ctx.lineTo(cx+(r+warp)*Math.cos(a),cy+(r+warp)*Math.sin(a));}ctx.closePath();ctx.strokeStyle=c(.05+.12*(1-r/(Math.min(w,h)*.5)));ctx.lineWidth=.75;ctx.stroke();}},
+    dots(w,h){ctx.fillStyle='#e8e6e0';ctx.fillRect(0,0,w,h);const s=22;for(let x=s*.5;x<w;x+=s)for(let y=s*.5;y<h;y+=s){const v=(Math.sin(t*1.3-Math.hypot(x-w*.5,y-h*.5)*.042)+1)*.5;ctx.beginPath();ctx.arc(x,y,.7+v*2.8,0,Math.PI*2);ctx.fillStyle=c(.05+v*.2);ctx.fill();}},
+    orbit(w,h){ctx.fillStyle='#e8e6e0';ctx.fillRect(0,0,w,h);const cx=w*.5,cy=h*.5;[[h*.1,.7,5],[h*.2,-.4,9],[h*.31,.25,13]].forEach(([r,spd,n])=>{ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle=c(.06);ctx.lineWidth=.7;ctx.stroke();for(let j=0;j<n;j++){const a=(j/n)*Math.PI*2+t*spd;ctx.beginPath();ctx.arc(cx+r*Math.cos(a),cy+r*Math.sin(a),2.2,0,Math.PI*2);ctx.fillStyle=c(.45);ctx.fill();}});ctx.beginPath();ctx.arc(cx,cy,3.5,0,Math.PI*2);ctx.fillStyle=c(.7);ctx.fill();}
+  };
+  (function loop(){t+=.011;draws[type](W(),H());requestAnimationFrame(loop);})();
+});
+
+/* ── SERVICE EXPAND ── */
+function toggleDetail(btn){
+  const detail=btn.nextElementSibling;
+  const isOpen=detail.classList.contains('open');
+  document.querySelectorAll('.srv-detail').forEach(d=>d.classList.remove('open'));
+  document.querySelectorAll('.srv-more').forEach(b=>b.textContent='En savoir plus ↓');
+  if(!isOpen){detail.classList.add('open');btn.textContent='Réduire ↑';}
+}
+
+/* ── DEVIS LOGIC ── */
+const TYPES={
+  landing:{name:'Landing Page',base:990,pagesLabel:'page'},
+  vitrine:{name:'Site Vitrine',base:1590,pagesLabel:'pages'},
+  ecommerce:{name:'E-commerce',base:2590,pagesLabel:'pages produit'},
+  app:{name:'Application Web',base:3890,pagesLabel:'écrans / modules'}
+};
+let currentType='landing', currentPages=1, extrasTotal=0;
+
+function selectType(el){
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  currentType=el.dataset.type;
+  currentPages=1;
+  document.getElementById('pages-slider').value=1;
+  updatePages(1);
+  updateSummary();
+}
+
+function updatePages(v){
+  currentPages=parseInt(v);
+  document.getElementById('pages-val').textContent=v;
+  const t=TYPES[currentType];
+  const note=currentPages===1?`${t.pagesLabel} unique`:`${v} ${t.pagesLabel}`;
+  document.getElementById('pages-note').textContent=note;
+  updateSummary();
+}
+
+function toggleExtra(el){
+  el.classList.toggle('sel');
+  el.querySelector('.chk').textContent=el.classList.contains('sel')?'✓':'';
+  extrasTotal=0;
+  document.querySelectorAll('.extra.sel').forEach(e=>extrasTotal+=parseInt(e.dataset.price));
+  updateSummary();
+}
+
+function fmt(n){return n.toLocaleString('fr-FR')+'\u00a0€'}
+
+function calcTotal(){
+  const t=TYPES[currentType];
+  const pageSurcharge=currentPages>1?(currentPages-1)*Math.round(t.base*0.08):0;
+  return {t, pageSurcharge, total:t.base+pageSurcharge+extrasTotal};
+}
+
+function updateSummary(){
+  const {t, pageSurcharge, total}=calcTotal();
+  const ttc=Math.round(total*1.2);
+  const acompte=Math.round(total/2);
+
+  document.getElementById('sum-project').textContent=t.name;
+  document.getElementById('sum-pages').textContent=currentPages+' '+(currentPages===1?t.pagesLabel.replace(/s$/,''):t.pagesLabel);
+  document.getElementById('sum-total').innerHTML=fmt(total);
+  document.getElementById('sum-ttc').innerHTML=fmt(ttc);
+  document.getElementById('sum-acompte-val').innerHTML=fmt(acompte);
+
+  const lines=document.getElementById('sum-extras');
+  lines.innerHTML=`<div class="sum-line"><span>Forfait ${t.name}</span><strong>${fmt(t.base)}</strong></div>`;
+  if(pageSurcharge>0)lines.innerHTML+=`<div class="sum-line"><span>+ ${currentPages-1} page(s) sup.</span><strong>+${fmt(pageSurcharge)}</strong></div>`;
+  document.querySelectorAll('.extra.sel').forEach(e=>{
+    lines.innerHTML+=`<div class="sum-line"><span>${e.querySelector('.extra-name').textContent}</span><strong>+${fmt(parseInt(e.dataset.price))}</strong></div>`;
+  });
+}
+
+function openDevis(type){
+  document.getElementById('devis').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>{
+    const opt=document.querySelector(`.opt[data-type="${type}"]`);
+    if(opt)selectType(opt);
+  },600);
+}
+
+/* ── OUVRIR LA MODALE ── */
+function openPayModal(){
+  const {t, pageSurcharge, total}=calcTotal();
+  const ttc=Math.round(total*1.2);
+
+  // Remplir le récap
+  const rows=document.getElementById('pm-recap-rows');
+  rows.innerHTML=`<div class="pm-recap-row"><span>Forfait ${t.name}</span><strong>${fmt(t.base)}</strong></div>`;
+  if(pageSurcharge>0){
+    rows.innerHTML+=`<div class="pm-recap-row"><span>+ ${currentPages-1} page(s) supplémentaire(s)</span><strong>+${fmt(pageSurcharge)}</strong></div>`;
+  }
+  document.querySelectorAll('.extra.sel').forEach(e=>{
+    rows.innerHTML+=`<div class="pm-recap-row"><span>${e.querySelector('.extra-name').textContent}</span><strong>+${fmt(parseInt(e.dataset.price))}</strong></div>`;
+  });
+  document.getElementById('pm-total-display').textContent=fmt(total)+' (TTC\u00a0: '+fmt(ttc)+')';
+
+  // Reset formulaire
+  ['cf-company','cf-director','cf-email','cf-phone','cf-message'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('cf-error').classList.remove('show');
+  const btn=document.getElementById('pm-submit-btn');
+  btn.disabled=false;
+  btn.innerHTML='Envoyer ma demande →';
+
+  document.getElementById('pay-overlay').classList.add('open');
+}
+
+function closePay(){document.getElementById('pay-overlay').classList.remove('open');}
+
+/* ── ENVOI EMAIL VIA EMAILJS ── */
+async function confirmPay(){
+  const company  = document.getElementById('cf-company').value.trim();
+  const director = document.getElementById('cf-director').value.trim();
+  const email    = document.getElementById('cf-email').value.trim();
+  const phone    = document.getElementById('cf-phone').value.trim();
+  const message  = document.getElementById('cf-message').value.trim();
+  const errEl    = document.getElementById('cf-error');
+
+  if(!company||!director||!email||!phone||!message){
+    errEl.textContent='Veuillez remplir tous les champs obligatoires.';
+    errEl.classList.add('show');
+    return;
+  }
+  errEl.classList.remove('show');
+
+  // Liste des options sélectionnées
+  const opts=[];
+  document.querySelectorAll('.extra.sel').forEach(e=>{
+    opts.push(e.querySelector('.extra-name').textContent+' (+'+parseInt(e.dataset.price).toLocaleString('fr-FR')+' €)');
+  });
+
+  const {t, pageSurcharge, total}=calcTotal();
+  const ttc=Math.round(total*1.2);
+
+  const params={
+    to_email  : 'support.stark@gmail.com',
+    company, director, email, phone, message,
+    project   : t.name,
+    pages     : currentPages+' '+(currentPages===1?t.pagesLabel.replace(/s$/,''):t.pagesLabel),
+    options   : opts.length ? opts.join('\n') : 'Aucune option supplémentaire',
+    total_ht  : fmt(total),
+    total_ttc : fmt(ttc),
+  };
+
+  const btn=document.getElementById('pm-submit-btn');
+  btn.disabled=true;
+  btn.innerHTML='⏳ Envoi en cours…';
+
+  try{
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params);
+    closePay();
+    setTimeout(()=>document.getElementById('success-overlay').classList.add('open'),200);
+  }catch(err){
+    console.error('EmailJS error:',err);
+    btn.disabled=false;
+    btn.innerHTML='Envoyer ma demande →';
+    errEl.textContent='Erreur d\'envoi. Réessayez ou contactez-nous par e-mail.';
+    errEl.classList.add('show');
+  }
+}
+
+/* ── PRIVACY ── */
+function openPrivacy(){document.getElementById('privacy-overlay').classList.add('open')}
+function closePrivacy(){document.getElementById('privacy-overlay').classList.remove('open')}
+
+document.getElementById('pay-overlay').addEventListener('click',function(e){if(e.target===this)closePay();});
+document.getElementById('privacy-overlay').addEventListener('click',function(e){if(e.target===this)closePrivacy();});
+
+updateSummary();
+
+/* ── LIVE CODE ── */
+(function(){
+  const el=document.getElementById('lc');
+  const lines=[
+    `<span class="ck">import</span> { <span class="cp">WebGLRenderer</span> } <span class="ck">from</span> <span class="cs">'three'</span>`,
+    `<span class="ck">import</span> <span class="cp">gsap</span> <span class="ck">from</span> <span class="cs">'gsap'</span>`,
+    ``,
+    `<span class="cm">// Stark · Grand Est · Fondé en 2025</span>`,
+    `<span class="ck">const</span> <span class="cp">studio</span> = {`,
+    `  <span class="cp">name</span>: <span class="cs">'Stark Creative Studio'</span>,`,
+    `  <span class="cp">region</span>: <span class="cs">'Grand Est, France'</span>,`,
+    `  <span class="cp">founded</span>: <span class="cn">2025</span>,`,
+    `  <span class="cp">expertise</span>: <span class="cn">3</span>, <span class="cm">// années</span>`,
+    `  <span class="cp">stack</span>: [<span class="cs">'WebGL'</span>, <span class="cs">'GSAP'</span>, <span class="cs">'React'</span>],`,
+    `  <span class="cp">deliver</span>: <span class="ck">async</span> (project) <span class="ck">=></span> {`,
+    `    <span class="ck">return await</span> <span class="cp">build</span>(project, <span class="cs">'flawless'</span>)`,
+    `  }`,
+    `}`,
+    ``,
+    `<span class="ck">export default</span> <span class="cp">studio</span> <span class="cm">// let's create.</span>`,
+  ];
+  let li=0,html='';
+  function next(){
+    if(li>=lines.length){setTimeout(()=>{li=0;html='';el.innerHTML='';next();},3500);return;}
+    html+=(li>0?'\n':'')+lines[li++];
+    el.innerHTML=html+'<span class="cu">▮</span>';
+    setTimeout(next,36+Math.random()*52);
+  }
+  setTimeout(next,1200);
+})();
+</script>
+</body>
+</html>
